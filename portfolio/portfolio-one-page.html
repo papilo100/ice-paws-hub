@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ISAAC Gideon Portfolio — One Page</title>
+  <style>
+    :root {
+      --ink: #14201d;
+      --muted: #52605c;
+      --brand: #0f6b5c;
+      --brand-dark: #0a4c42;
+      --amber: #c97a1c;
+      --soft: #e9f2ef;
+      --line: #d8d2c5;
+    }
+    @page { size: A4; margin: 9mm 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      color: var(--ink);
+      font-size: 9.6pt;
+      line-height: 1.4;
+    }
+    a { color: var(--brand-dark); text-decoration: none; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8mm;
+      border-bottom: 1.5px solid var(--line);
+      padding-bottom: 2.4mm;
+      margin-bottom: 3.2mm;
+    }
+    .brand {
+      font-size: 17.5pt;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--brand-dark);
+      line-height: 1.1;
+    }
+    .brand span { color: var(--brand); }
+    .brand-sub { font-size: 8.2pt; color: var(--muted); margin-top: 0.8mm; }
+    .contact { text-align: right; font-size: 8.2pt; color: var(--muted); line-height: 1.45; }
+    .contact a { color: var(--brand-dark); font-weight: 600; }
+
+    .hero { margin-bottom: 3mm; }
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: var(--amber);
+      margin: 0 0 1mm;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19pt;
+      line-height: 1.08;
+      margin: 0 0 1.5mm;
+      font-weight: 600;
+    }
+    .lead { font-size: 9.8pt; color: #34423e; margin: 0; }
+
+    h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 13pt;
+      line-height: 1.15;
+      margin: 0 0 1.6mm;
+      font-weight: 600;
+    }
+    .kicker {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 6.9pt;
+      font-weight: 700;
+      color: var(--brand);
+      margin: 0 0 0.7mm;
+    }
+
+    .project {
+      border: 1px solid var(--line);
+      border-radius: 3mm;
+      overflow: hidden;
+      background: #fff;
+    }
+    .project-grid { display: grid; grid-template-columns: 1.3fr 0.7fr; }
+    .project-copy { padding: 3mm 3.4mm; }
+    .tags { display: flex; flex-wrap: wrap; gap: 1.2mm; margin: 0 0 1.8mm; }
+    .tag {
+      font-size: 7pt;
+      font-weight: 700;
+      padding: 0.7mm 2mm;
+      border-radius: 99px;
+      background: var(--soft);
+      color: var(--brand-dark);
+    }
+    .tag.amber { background: #fbefdc; color: #8a4f06; }
+    .project-copy p { margin: 0 0 1.6mm; font-size: 9.4pt; }
+    .project-copy ul { margin: 0; padding-left: 4mm; }
+    .project-copy li { margin-bottom: 0.7mm; font-size: 9.2pt; }
+    .link-line { margin-top: 1.6mm; font-size: 8.8pt; font-weight: 600; }
+
+    .project-media {
+      border-left: 1px solid var(--line);
+      padding: 3mm;
+      display: flex;
+      flex-direction: column;
+      gap: 2.4mm;
+    }
+    .project-shot {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 2mm;
+      background: var(--soft);
+    }
+    .mini-stats { display: grid; gap: 1.1mm; }
+    .mini-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 1.8mm;
+      border-bottom: 1px solid #eee7db;
+      padding-bottom: 0.8mm;
+    }
+    .mini-stat:last-child { border-bottom: 0; padding-bottom: 0; }
+    .mini-stat strong {
+      font-family: Georgia, serif;
+      font-size: 11.5pt;
+      color: var(--brand-dark);
+      line-height: 1;
+      min-width: 9mm;
+    }
+    .mini-stat span { font-size: 8pt; color: var(--muted); line-height: 1.22; }
+
+    .section { margin-top: 3.2mm; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 2.6mm;
+      padding: 2.4mm 2.7mm;
+      background: #fff;
+    }
+    .card h3 { margin: 0 0 0.7mm; font-size: 9.4pt; color: var(--brand-dark); }
+    .card p { margin: 0; font-size: 8.8pt; color: var(--muted); line-height: 1.38; }
+    .card ul { margin: 0; padding-left: 4mm; color: var(--muted); font-size: 8.8pt; line-height: 1.38; }
+    .card li { margin-bottom: 0.7mm; }
+    .card strong { color: var(--ink); }
+
+    .bottom-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 2.6mm; margin-top: 3.2mm; }
+    .chips { display: flex; flex-wrap: wrap; gap: 1.1mm; }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      padding: 0.7mm 1.8mm;
+      font-size: 7.8pt;
+      font-weight: 600;
+      background: #fff;
+    }
+    .services-line { margin: 2mm 0 0; font-size: 8.6pt; color: var(--muted); }
+    .services-line strong { color: var(--ink); }
+
+    footer {
+      margin-top: 3mm;
+      border-top: 1px solid var(--line);
+      padding-top: 1.8mm;
+      display: flex;
+      justify-content: space-between;
+      gap: 4mm;
+      font-size: 8.1pt;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    footer strong { color: var(--ink); }
+    footer .right { text-align: right; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <div class="brand">ISAAC Gideon <span>Portfolio</span></div>
+      <div class="brand-sub">AI-assisted web developer · Prompt engineer · Lagos, Nigeria</div>
+    </div>
+    <div class="contact">
+      <a href="mailto:isaacgideon100@gmail.com">isaacgideon100@gmail.com</a><br>
+      07088397662 · 09065636727<br>
+      <a href="https://ice-paw-s-hub-portfolio-mn2lz2.freebuff.site">ice-paw-s-hub-portfolio-mn2lz2.freebuff.site</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">ISAAC Gideon Nsikan · AI-assisted web developer · Prompt engineer</p>
+    <h1>I build and ship complete web products with AI.</h1>
+    <p class="lead">
+      I turn clear prompts into live, tested software. My featured case study is <strong>Ice Paw's Hub</strong>,
+      a Nigerian pet marketplace that is live today with a shop, online payments, a staff till, an admin desk
+      and server-side stock control.
+    </p>
+  </section>
+
+  <section>
+    <p class="kicker">Featured project</p>
+    <h2>Ice Paw's Hub — live pet marketplace, Lagos</h2>
+    <div class="project">
+      <div class="project-grid">
+        <div class="project-copy">
+          <div class="tags">
+            <span class="tag">Live e-commerce</span>
+            <span class="tag amber">Naira payments</span>
+            <span class="tag">React · TypeScript</span>
+            <span class="tag">Cloudflare Workers · D1</span>
+          </div>
+          <p>
+            I designed, directed and shipped Ice Paw's Hub with an AI coding agent, then tested and released it
+            to production. One build runs the customer shop, the staff till and the admin desk.
+          </p>
+          <ul>
+            <li><strong>341 products</strong> from 55 sellers; every price is in Naira.</li>
+            <li>Search, filters and checkout; the bag stops at the stock that is left.</li>
+            <li>Paystack card, bank and USSD payments, plus bank transfer; a signed webhook confirms payment.</li>
+            <li>Staff passcode till, refunds that restore stock, and admin stock and product control.</li>
+            <li>Atomic server-side stock; a failed sale restores all, and invoices reopen by reference and email.</li>
+          </ul>
+          <div class="link-line">
+            Live site: <a href="https://ice-paw-s-hub-pzrd5x.freebuff.site">ice-paw-s-hub-pzrd5x.freebuff.site</a>
+          </div>
+        </div>
+        <div class="project-media">
+          <img
+            class="project-shot"
+            src="https://pub-43b71304b31a402490c77df1bbc355b8.r2.dev/sites/thumbs/e14961bc-3e6d-4541-a901-a72e2a0dc867/1797346860715.webp"
+            alt="Screenshot of the Ice Paw's Hub home page"
+          />
+          <div class="mini-stats" aria-label="Project numbers">
+            <div class="mini-stat"><strong>341</strong><span>products on the shelf</span></div>
+            <div class="mini-stat"><strong>55</strong><span>sellers (9 shops, 46 brands)</span></div>
+            <div class="mini-stat"><strong>18</strong><span>automated tests passing</span></div>
+            <div class="mini-stat"><strong>1</strong><span>atomic stock call per sale</span></div>
+            <div class="mini-stat"><strong>2</strong><span>environments: preview and production</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <p class="kicker">What I built</p>
+    <h2>One site, the whole shop</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Shop and checkout</h3>
+        <p>Search by product, brand or shop name. Filters by category, shelf and food type. Each bag, tin, pouch and pack size is its own product with its own price and stock. Canned food sells by the piece (1–12).</p>
+      </div>
+      <div class="card">
+        <h3>Payments and invoices</h3>
+        <p>Paystack checkout in Naira for card, bank and USSD, plus bank transfer. Only the exact amount in NGN marks an order paid. A signed webhook confirms payment, and invoices reopen on any device with the order reference and email.</p>
+      </div>
+      <div class="card">
+        <h3>Staff till and admin desk</h3>
+        <p>Cashier or admin signs in at <strong>/staff</strong> and records walk-in or online sales. The till shows totals by payment method. Refunds put stock back. Admins add stock, add products and remove products from the shelf.</p>
+      </div>
+      <div class="card">
+        <h3>Stock and security</h3>
+        <p>Every sale takes all its stock in one atomic server call; a failed sale restores all, and a refund works after a product is removed. Staff passcodes live on the server. Sessions use HttpOnly cookies, failed sign-ins are limited, and writes must come from the same site.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <div class="card">
+      <h3>Quality and process</h3>
+      <ul>
+        <li><strong>Checks:</strong> type check, 18 automated tests (14 API, 4 till) and a production build pass before release.</li>
+        <li><strong>Release:</strong> preview first, check live routes, then publish to production and verify data.</li>
+        <li><strong>AI workflow:</strong> clear briefs, small steps, fresh reviews and a written change log. One review found and fixed a refund bug for a removed product.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Built with</h3>
+      <div class="chips">
+        <span class="chip">React 19</span>
+        <span class="chip">TypeScript</span>
+        <span class="chip">Vite 8</span>
+        <span class="chip">Tailwind CSS 4</span>
+        <span class="chip">Hono</span>
+        <span class="chip">Cloudflare Workers</span>
+        <span class="chip">Cloudflare D1</span>
+        <span class="chip">Paystack</span>
+        <span class="chip">Bun test</span>
+        <span class="chip">Freebuff Sites</span>
+      </div>
+      <p class="services-line"><strong>Services:</strong> build a site from scratch · improve an existing site · prompt and ship with AI.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div>
+      <strong>ISAAC Gideon Nsikan</strong> · AI-assisted web developer and prompt engineer
+    </div>
+    <div class="right">
+      <a href="mailto:isaacgideon100@gmail.com">isaacgideon100@gmail.com</a> ·
+      <a href="tel:+2347088397662">07088397662</a> · <a href="tel:+2349065636727">09065636727</a>
+    </div>
+  </footer>
+
+</body>
+</html>

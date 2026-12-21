@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules
+dist
+
+# Local tool state
+.wrangler
+.freebuff
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+secrets.json
+credentials.json
+token.json
+*.token
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.log

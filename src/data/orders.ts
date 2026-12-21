@@ -1,0 +1,33 @@
+// The shape of an order placed on the storefront. The Worker saves this to D1 so
+// the admin desk and the till can read online orders from any device.
+
+import type { Product } from './products'
+import type { DeliveryMethod, Fulfilment, PaymentMethod, PickupPoint } from './shipping'
+
+export interface Destination {
+  name: string
+  address: string
+  city: string
+  region: string
+  postcode: string
+  state: string
+  phone: string
+}
+
+export interface OrderSummary {
+  reference: string
+  email: string
+  items: { slug: string; option?: string; quantity: number; product: Product }[]
+  subtotal: number
+  shipping: number
+  total: number
+  fulfilment: Fulfilment
+  pickup?: PickupPoint
+  method: DeliveryMethod
+  payment: PaymentMethod
+  destination: Destination
+  carrier: string
+  tracking: string
+  eta: string
+  placedAt: string
+}

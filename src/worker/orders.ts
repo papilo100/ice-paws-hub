@@ -1,0 +1,94 @@
+// Online orders placed on the storefront. They are stored in D1 so the admin desk
+// and the till can read them from any device. Local dev and tests use the
+// in-memory store below.
+
+import type { OrderSummary } from '../data/orders'
+
+export interface OrdersRepo {
+  create(order: OrderSummary): Promise<void>
+  get(reference: string): Promise<OrderSummary | null>
+  list(limit: number): Promise<OrderSummary[]>
+}
+
+const schema = [
+  'CREATE TABLE IF NOT EXISTS orders (reference TEXT PRIMARY KEY, data TEXT NOT NULL, placed_at INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS orders_placed_at ON orders (placed_at DESC)',
+]
+
+const ensured = new WeakMap<D1Database, Promise<void>>()
+
+function ensureSchema(db: D1Database) {
+  let ready = ensured.get(db)
+  if (!ready) {
+    ready = db
+      .batch(schema.map((sql) => db.prepare(sql)))
+      .then(() => undefined)
+      .catch((error) => {
+        ensured.delete(db)
+        throw error
+      })
+    ensured.set(db, ready)
+  }
+  return ready
+}
+
+
+export function d1Orders(db: D1Database): OrdersRepo {
+  return {
+    async create(order) {
+      await ensureSchema(db)
+      const placed = Date.parse(order.placedAt) || Date.now()
+      await db
+        .prepare('INSERT OR REPLACE INTO orders (reference, data, placed_at) VALUES (?, ?, ?)')
+        .bind(order.reference, JSON.stringify(order), placed)
+        .run()
+    },
+
+    async get(reference) {
+      await ensureSchema(db)
+      const row = await db.prepare('SELECT data FROM orders WHERE reference = ?').bind(reference).first<{ data: string }>()
+      if (!row?.data) return null
+      try {
+        return JSON.parse(row.data) as OrderSummary
+      } catch {
+        return null
+      }
+    },
+
+    async list(limit) {
+      await ensureSchema(db)
+      const cap = Math.max(1, Math.min(200, Math.floor(limit) || 50))
+      const rows = await db.prepare('SELECT data FROM orders ORDER BY placed_at DESC LIMIT ?').bind(cap).all<{ data: string }>()
+      const orders: OrderSummary[] = []
+      for (const row of rows.results ?? []) {
+        try {
+          orders.push(JSON.parse(row.data) as OrderSummary)
+        } catch {
+          // A broken row is skipped instead of taking the shop down.
+        }
+      }
+      return orders
+    },
+  }
+}
+
+/** Shared in-memory store for local dev and tests. */
+export function createMemoryOrders(): OrdersRepo {
+  const records = new Map<string, OrderSummary>()
+  return {
+    async create(order) {
+      records.set(order.reference, { ...order })
+    },
+    async get(reference) {
+      const record = records.get(reference)
+      return record ? { ...record, items: record.items.map((item) => ({ ...item, product: { ...item.product } })) } : null
+    },
+    async list(limit) {
+      const cap = Math.max(1, Math.min(200, Math.floor(limit) || 50))
+      return [...records.values()]
+        .sort((a, b) => (b.placedAt ?? '').localeCompare(a.placedAt ?? ''))
+        .slice(0, cap)
+        .map((order) => ({ ...order, items: order.items.map((item) => ({ ...item, product: { ...item.product } })) }))
+    },
+  }
+}
