@@ -11,7 +11,7 @@ import { buildProduct, d1Repo, mergeStockLines, type CatalogueData, type Catalog
 import { askPawBot } from './paw-bot'
 import { allowChatMessage, anthropicKey, buildChatSystem, chatEnabled, chatModel, parseChatMessages } from './chat'
 import { d1Enquiries, type EnquiriesRepo, type Enquiry } from './enquiries'
-import { d1Orders, type OrdersRepo } from './orders'
+import { d1Orders, findOrder, type OrdersRepo } from './orders'
 import { d1Payments, initializePayment, validWebhookSignature, verifyPayment, type PaymentRecord, type PaymentsRepo } from './payments'
 import type { OrderSummary } from '../data/orders'
 
@@ -521,15 +521,12 @@ app.post('/api/chat', async (c) => {
     }
   }
   const orders = ordersRepo(c.env)
-  const lookupOrder = orders
-    ? async (reference: string, email: string) => {
-        const order = await orders.get(reference)
-        if (!order || order.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
-          return 'We could not find an order with that reference and email.'
-        }
-        return `Order ${order.reference}: ${order.fulfilment === 'pickup' ? 'collection' : 'delivery'}, payment ${order.payment}, total ${Math.round(order.total * 100) / 100} Naira, placed ${order.placedAt}.`
-      }
-    : undefined
+  const lookupOrder = async (reference: string, email: string) => {
+    if (!orders) return 'We could not find an order with that reference and email.'
+    const order = await findOrder(orders, reference, email)
+    if (!order) return 'We could not find an order with that reference and email.'
+    return `Order ${order.reference}: ${order.fulfilment === 'pickup' ? 'collection' : 'delivery'}, payment ${order.payment}, total ${Math.round(order.total * 100) / 100} Naira, placed ${order.placedAt}.`
+  }
   const question = messages[messages.length - 1].content
   try {
     const reply = await askPawBot(apiKey, chatModel(c.env), buildChatSystem(question, catalogue), messages, catalogue, lookupOrder)
@@ -713,11 +710,11 @@ app.get('/api/orders/:reference', async (c) => {
   if (!orders) return c.json({ error: 'Orders are not available right now.' }, 503, { 'cache-control': 'no-store' })
   let order: OrderSummary | null
   try {
-    order = await orders.get(reference)
+    order = await findOrder(orders, reference, email)
   } catch {
     return c.json({ error: 'Orders are not available right now.' }, 503, { 'cache-control': 'no-store' })
   }
-  if (!order || order.email.trim().toLowerCase() !== email) {
+  if (!order) {
     return c.json({ error: 'We could not find an order with that reference and email.' }, 404, { 'cache-control': 'no-store' })
   }
   const paymentStatus = await paymentStatusFor(order, c.env)

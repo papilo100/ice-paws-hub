@@ -4,6 +4,13 @@
 
 import type { OrderSummary } from '../data/orders'
 
+/** Looks up an order by reference and checks the email matches. Returns null when not found or the email is wrong. */
+export async function findOrder(orders: OrdersRepo, reference: string, email: string): Promise<OrderSummary | null> {
+  const order = await orders.get(reference)
+  if (!order || order.email.trim().toLowerCase() !== email.trim().toLowerCase()) return null
+  return order
+}
+
 export interface OrdersRepo {
   create(order: OrderSummary): Promise<void>
   get(reference: string): Promise<OrderSummary | null>

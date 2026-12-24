@@ -149,7 +149,7 @@ test('Paw Bot calls list_products, sends the result back and returns the final r
   expect(response.status).toBe(200)
   expect((await readJson(response)).reply).toBe('Yes, we have dog food.')
   expect(sent.length).toBe(2)
-  expect(sent[0].tools.map((tool: any) => tool.name)).toEqual(['list_products'])
+  expect(sent[0].tools.map((tool: any) => tool.name)).toEqual(['list_products', 'lookup_order'])
   expect(sent[1].messages.length).toBe(3)
   expect(sent[1].messages[1].role).toBe('assistant')
   const result = sent[1].messages[2]
