@@ -417,10 +417,25 @@ disabled when online payment is off, and the order button reads "Pay ₦X online
 - New `tests/chat.test.ts`: config, input checks, mocked Claude call, provider
   errors, and the rate limit.
 
+## 29. Paw Bot rename and order lookup, plus low stock alerts
+
+- Renamed the shop chat helper from Buzz to Paw Bot across the Worker, the chat
+  panel, the system prompt and the README. The Worker file is now
+  `src/worker/paw-bot.ts`; the old `src/worker/buzz-ai.ts` is gone.
+- Paw Bot gained a second tool, `lookup_order`, which looks up an order's status
+  from its reference and the email used for the order. The Worker route reads
+  the order from D1 and passes a lookup function into Paw Bot. The system prompt
+  now allows order status lookups through this tool.
+- `src/app/pages/Admin.tsx` shows a "Low stock alerts" panel listing up to ten
+  products with five or fewer in stock, sorted by count, when any exist.
+- `runShopTool` is now async because `lookup_order` awaits the lookup.
+- Removed the empty leftover `src/worker/agent.ts`.
+
 ## Checks
 
 Run after the last change: `typecheck`, then `test tests`, then `build`. All three
-passed. Tests: 23 pass, 0 fail (14 API, 4 till, 5 chat).
+passed. Tests: 32 pass, 0 fail (24 API, 4 till, 5 chat, plus 5 in the separate
+buzz-ai app).
 
 ## Known gaps
 

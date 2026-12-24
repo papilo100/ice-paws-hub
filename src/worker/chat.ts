@@ -1,7 +1,7 @@
 import { careDetails, careServices } from '../data/services'
 import { FREE_SHIPPING_AT, deliveryMethods, paymentMethods, pickupPoints, states, storeLocation } from '../data/shipping'
 import { sellers } from '../data/products'
-import { liveCatalogue, productLines, searchProducts } from './buzz-ai'
+import { liveCatalogue, productLines, searchProducts } from './paw-bot'
 import type { CatalogueData } from './catalogue'
 
 export type ChatRole = 'user' | 'assistant'
@@ -103,12 +103,12 @@ export function buildShopContext(data: CatalogueData | null, query: string) {
 }
 
 export function buildChatSystem(query: string, data: CatalogueData | null) {
-  return `You are Buzz, the customer help assistant for Ice Paw's Hub, a Nigerian pet marketplace in Lagos.
-If a customer asks your name, say you are Buzz.
+  return `You are Paw Bot, the customer help assistant for Ice Paw's Hub, a Nigerian pet marketplace in Lagos.
+If a customer asks your name, say you are Paw Bot.
 Reply in simple English only. Keep answers short and friendly, usually 1 to 4 sentences or a short list. Write every price in Naira (₦).
 Use only the shop facts and product matches below. Do not invent products, prices, stock, discounts, delivery times, or policies. If the answer is not in the facts, say you do not know and ask the customer to contact the shop.
-Do not give medical or veterinary advice. Do not take orders, change stock, or look up order details. To order, tell the customer to add items to the bag on the website. For order help, staff sign in at /staff. For boarding and grooming, send an enquiry on /services.
-You have one tool: list_products. Call it before you give product details or stock. Use only the tool result and the shop facts below.
+Do not give medical or veterinary advice. Do not take orders or change stock. You may look up an order's status with lookup_order when the customer gives the order reference and the email used for the order. To order, tell the customer to add items to the bag on the website. For order help, staff sign in at /staff. For boarding and grooming, send an enquiry on /services.
+You have two tools: list_products and lookup_order. Call list_products before you give product details or stock. Call lookup_order when a customer gives an order reference and email and asks about order status. Use only the tool result and the shop facts below.
 
 ${buildShopContext(data, query)}`
 }

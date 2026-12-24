@@ -3,7 +3,7 @@
 Black Ice Project holds three things built by ISAAC Gideon Nsikan:
 
 1. **Ice Paw's Hub** — a live Nigerian pet store and marketplace, with a staff
-   till, an admin desk and Buzz, a shop AI chat helper.
+   till, an admin desk and Paw Bot, a shop AI chat helper.
 2. **The portfolio page** — a one-page portfolio that presents the Ice Paw's Hub
    case study and the services offered to business owners.
 3. **The CV** — a printable CV in HTML, Markdown and PDF, in several lengths.
@@ -47,14 +47,15 @@ to a session the Worker has issued:
 - Online orders are saved on the server in D1, so the admin desk and the till can
   read them from any device. Walk-in till sales stay in this browser's storage.
 
-### Buzz, the shop chat helper
+### Paw Bot, the shop chat helper
 
-The shop pages show an "Ask Buzz" chat button when `ANTHROPIC_API_KEY` is set.
-The Worker route `POST /api/chat` runs the agent in `src/worker/buzz-ai.ts`. Buzz
+The shop pages show an "Ask Paw Bot" chat button when `ANTHROPIC_API_KEY` is set.
+The Worker route `POST /api/chat` runs Paw Bot in `src/worker/paw-bot.ts`. Paw Bot
 answers with Anthropic Claude (`claude-haiku-5-5` by default; set
 `ANTHROPIC_MODEL` to change it), shop facts and matching products from the live
-catalogue and stock. Buzz has one tool, `list_products`, which lists the live
-shelf and can filter it with search words. The tool loop stops after 5 steps.
+catalogue and stock. Paw Bot has two tools: `list_products`, which lists the live
+ shelf and can filter it with search words, and `lookup_order`, which looks up an
+ order's status from its reference and the email used for the order. The tool loop stops after 5 steps.
 Questions are limited to 500 characters, replies are plain text, and each
 visitor can send 20 messages per 10 minutes. The API key stays on the server.
 When it is missing, `GET /api/chat/config` returns `{ "enabled": false }` and
@@ -135,7 +136,7 @@ ADMIN_PASSCODE=choose-a-strong-value
 CASHIER_PASSCODE=choose-a-strong-value
 SESSION_SECRET=choose-a-long-random-value
 PAYSTACK_SECRET_KEY=          # optional: turns on online payment
-ANTHROPIC_API_KEY=            # optional: turns on Buzz chat
+ANTHROPIC_API_KEY=            # optional: turns on Paw Bot chat
 ANTHROPIC_MODEL=              # optional: overrides the default model
 ```
 
@@ -149,7 +150,7 @@ bun test tests
 ```
 
 The tests cover the API (orders, payments, staff sessions, catalogue and
-enquiries), the till stock rules and the Buzz chat agent.
+enquiries), the till stock rules and the Paw Bot chat agent.
 
 ## Make it yours
 

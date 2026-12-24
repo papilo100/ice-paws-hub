@@ -8,7 +8,7 @@ import { states, deliveryMethods, orderShipping, paymentMethods, pickupPoints } 
 import { homeForRole, type Role } from '../data/staff'
 import { endSession, login, readSession, sameOrigin, type StaffEnv } from './auth'
 import { buildProduct, d1Repo, mergeStockLines, type CatalogueData, type CatalogueRepo, type StockLine } from './catalogue'
-import { askAgent } from './buzz-ai'
+import { askPawBot } from './paw-bot'
 import { allowChatMessage, anthropicKey, buildChatSystem, chatEnabled, chatModel, parseChatMessages } from './chat'
 import { d1Enquiries, type EnquiriesRepo, type Enquiry } from './enquiries'
 import { d1Orders, type OrdersRepo } from './orders'
@@ -495,7 +495,7 @@ app.post('/api/newsletter', async (c) => {
   return c.json({ ok: true, demo: true })
 })
 
-// Buzz, the shop chat helper: the button asks whether the chat is on, and questions go to
+// Paw Bot, the shop chat helper: the button asks whether the chat is on, and questions go to
 // Anthropic Claude with shop facts and product matches. The API key stays on the
 // server; without it the button stays hidden.
 app.get('/api/chat/config', (c) => c.json({ enabled: chatEnabled(c.env) }, 200, { 'cache-control': 'no-store' }))
@@ -503,7 +503,7 @@ app.get('/api/chat/config', (c) => c.json({ enabled: chatEnabled(c.env) }, 200, 
 app.post('/api/chat', async (c) => {
   if (!sameOrigin(c)) return c.json({ error: 'Blocked.' }, 403)
   const apiKey = anthropicKey(c.env)
-  if (!apiKey) return c.json({ error: 'Buzz is not switched on yet.' }, 503, { 'cache-control': 'no-store' })
+  if (!apiKey) return c.json({ error: 'Paw Bot is not switched on yet.' }, 503, { 'cache-control': 'no-store' })
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'Send the chat message as a JSON object.' }, 400)
   const messages = parseChatMessages(body.messages)
@@ -520,12 +520,22 @@ app.post('/api/chat', async (c) => {
       catalogue = null
     }
   }
+  const orders = ordersRepo(c.env)
+  const lookupOrder = orders
+    ? async (reference: string, email: string) => {
+        const order = await orders.get(reference)
+        if (!order || order.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
+          return 'We could not find an order with that reference and email.'
+        }
+        return `Order ${order.reference}: ${order.fulfilment === 'pickup' ? 'collection' : 'delivery'}, payment ${order.payment}, total ${Math.round(order.total * 100) / 100} Naira, placed ${order.placedAt}.`
+      }
+    : undefined
   const question = messages[messages.length - 1].content
   try {
-    const reply = await askAgent(apiKey, chatModel(c.env), buildChatSystem(question, catalogue), messages, catalogue)
+    const reply = await askPawBot(apiKey, chatModel(c.env), buildChatSystem(question, catalogue), messages, catalogue, lookupOrder)
     return c.json({ reply }, 200, { 'cache-control': 'no-store' })
   } catch {
-    return c.json({ error: 'Buzz could not answer right now. Try again.' }, 502, { 'cache-control': 'no-store' })
+    return c.json({ error: 'Paw Bot could not answer right now. Try again.' }, 502, { 'cache-control': 'no-store' })
   }
 })
 

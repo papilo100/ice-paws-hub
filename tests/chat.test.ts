@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import app from '../src/worker/index'
 import { resetChatRateLimit } from '../src/worker/chat'
-import { runShopTool } from '../src/worker/buzz-ai'
+import { runShopTool } from '../src/worker/paw-bot'
 
 const originalFetch = globalThis.fetch
 
@@ -133,7 +133,7 @@ test('chat limits each visitor to 20 messages in 10 minutes', async () => {
   expect(calls).toBe(20)
 })
 
-test('agent calls list_products, sends the result back and returns the final reply', async () => {
+test('Paw Bot calls list_products, sends the result back and returns the final reply', async () => {
   const sent: any[] = []
   globalThis.fetch = (async (_input: any, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body))
@@ -157,10 +157,10 @@ test('agent calls list_products, sends the result back and returns the final rep
   expect(result.content[0].tool_use_id).toBe('tool-1')
   expect(result.content[0].content).toContain('Product page: /product/')
 
-  const all = runShopTool('list_products', {}, null)
+  const all = await runShopTool('list_products', {}, null)
   expect(all.ok).toBe(true)
   expect(all.output.length).toBeGreaterThan(0)
-  const unknown = runShopTool('drop_tables', {}, null)
+  const unknown = await runShopTool('drop_tables', {}, null)
   expect(unknown.ok).toBe(false)
   expect(unknown.output).toBe('Unknown tool.')
 })

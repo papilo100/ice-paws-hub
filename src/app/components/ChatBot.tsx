@@ -8,7 +8,7 @@ interface ChatMessage {
   content: string
 }
 
-const GREETING = "Hello, I am Buzz. Ask me about Ice Paw's Hub products, prices, stock, delivery, payments, or pickup."
+const GREETING = "Hello, I am Paw Bot. Ask me about Ice Paw's Hub products, prices, stock, delivery, payments, or pickup."
 
 export function ChatBot() {
   const [enabled, setEnabled] = useState(false)
@@ -63,12 +63,12 @@ export function ChatBot() {
       })
       const data = (await response.json().catch(() => ({}))) as { reply?: unknown; error?: unknown }
       if (!response.ok || typeof data.reply !== 'string') {
-        throw new Error(typeof data.error === 'string' ? data.error : 'Buzz could not answer right now. Try again.')
+        throw new Error(typeof data.error === 'string' ? data.error : 'Paw Bot could not answer right now. Try again.')
       }
       const reply: ChatMessage = { role: 'assistant', content: data.reply }
       setMessages([...next, reply].slice(-12))
     } catch (caught) {
-      setError(caught instanceof Error && caught.message ? caught.message : 'Buzz could not answer right now. Try again.')
+      setError(caught instanceof Error && caught.message ? caught.message : 'Paw Bot could not answer right now. Try again.')
     } finally {
       setSending(false)
       inputRef.current?.focus()
@@ -80,12 +80,12 @@ export function ChatBot() {
       {open && (
         <section
           role="dialog"
-          aria-label="Buzz chat"
+          aria-label="Paw Bot chat"
           className="flex h-[min(72vh,560px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-dialog border border-line bg-bg shadow-drawer"
         >
           <header className="flex items-center justify-between border-b border-line px-4 py-3">
             <div>
-              <p className="text-[15px] font-medium">Buzz</p>
+              <p className="text-[15px] font-medium">Paw Bot</p>
               <p className="text-[12px] text-muted">Ice Paw’s Hub helper</p>
             </div>
             <button
@@ -126,7 +126,7 @@ export function ChatBot() {
 
           <form onSubmit={submit} className="flex gap-2 border-t border-line p-3">
             <label className="sr-only" htmlFor="shop-chat-input">
-              Ask Buzz about Ice Paw’s Hub
+              Ask Paw Bot about Ice Paw’s Hub
             </label>
             <input
               id="shop-chat-input"
@@ -136,7 +136,7 @@ export function ChatBot() {
               onChange={(event) => setDraft(event.target.value)}
               maxLength={500}
               disabled={sending}
-              placeholder="Ask Buzz about products or delivery…"
+              placeholder="Ask Paw Bot about products or delivery…"
               className="h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-surface px-3.5 text-[14px] text-fg placeholder:text-faint focus:border-fg focus:outline-none disabled:opacity-60"
             />
             <button
@@ -153,13 +153,13 @@ export function ChatBot() {
 
       <button
         type="button"
-        aria-label={open ? 'Close chat' : 'Open Buzz chat'}
+        aria-label={open ? 'Close chat' : 'Open Paw Bot chat'}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className="inline-flex h-12 items-center gap-2 rounded-full bg-fg px-4 text-[14px] font-medium text-bg shadow-soft transition-colors hover:bg-[#33302b] active:scale-[0.98]"
       >
         {open ? <X className="size-4" /> : <MessageCircle className="size-4" />}
-        <span>{open ? 'Close' : 'Ask Buzz'}</span>
+        <span>{open ? 'Close' : 'Ask Paw Bot'}</span>
       </button>
     </div>
   )

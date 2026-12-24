@@ -2,12 +2,12 @@ import { isCannedFood, pieceNoun, piecePrice, piecesPerPack, products, sellers, 
 import type { CatalogueData } from './catalogue'
 import type { ChatMessage } from './chat'
 
-// The chat agent: it asks the model, runs the tools the model calls, sends the
-// results back and repeats until the model writes a final answer. The model
+// Paw Bot: it asks the model, runs the tools it calls, sends the
+// results back and repeats until it writes a final answer. The model
 // never reads the database or stock table directly; it only sees the plain text
 // that a tool returns.
 
-export const MAX_AGENT_STEPS = 5
+const MAX_AGENT_STEPS = 5
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
 const ANTHROPIC_VERSION = '2026-10-21'
@@ -79,41 +79,79 @@ export function productLines(matches: { product: Product; seller: string }[], st
   })
 }
 
-// The one tool the agent can call: it lists the live product shelf.
-export const productTools = [
-  {
-    name: 'list_products',
-    description:
-      "List the live Ice Paw's Hub product shelf with price in Naira, stock count, options and product page link. You can filter the list with search words.",
-    input_schema: {
-      type: 'object',
-      properties: {
-        query: {
-          type: 'string',
-          description: 'Optional search words, for example "dog food". Leave empty to list every product.',
+// The tools Paw Bot can call: list the shelf, and look up an order.
+type LookupOrder = (reference: string, email: string) => Promise<string>
+
+function shopTools(lookupOrder?: LookupOrder): any[] {
+  const tools: any[] = [
+    {
+      name: 'list_products',
+      description:
+        "List the live Ice Paw's Hub product shelf with price in Naira, stock count, options and product page link. You can filter the list with search words.",
+      input_schema: {
+        type: 'object',
+        properties: {
+          query: {
+            type: 'string',
+            description: 'Optional search words, for example "dog food". Leave empty to list every product.',
+          },
         },
       },
     },
-  },
-]
+  ]
+  if (lookupOrder) {
+    tools.push({
+      name: 'lookup_order',
+      description: 'Look up an order status by its reference and the email used for the order.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          reference: { type: 'string', description: 'The order reference, for example PP-ABC123.' },
+          email: { type: 'string', description: 'The email used for the order.' },
+        },
+        required: ['reference', 'email'],
+      },
+    })
+  }
+  return tools
+}
 
 // Runs one tool call from the model and returns plain text for it to read.
-export function runShopTool(name: string, input: unknown, data: CatalogueData | null): { ok: boolean; output: string } {
-  if (name !== 'list_products') return { ok: false, output: 'Unknown tool.' }
-  const raw = input && typeof input === 'object' ? (input as { query?: unknown }).query : undefined
-  const query = typeof raw === 'string' ? raw.trim().slice(0, 200) : ''
-  const allProducts = liveCatalogue(data)
-  const stock = data?.stock ?? {}
-  if (query) {
-    const matches = searchProducts(allProducts, query)
-    if (matches.length === 0) {
-      return { ok: true, output: 'No products matched that search. Do not guess product details. Ask the customer for the product name or brand.' }
+export async function runShopTool(
+  name: string,
+  input: unknown,
+  data: CatalogueData | null,
+  lookupOrder?: (reference: string, email: string) => Promise<string>,
+): Promise<{ ok: boolean; output: string }> {
+  if (name === 'list_products') {
+    const raw = input && typeof input === 'object' ? (input as { query?: unknown }).query : undefined
+    const query = typeof raw === 'string' ? raw.trim().slice(0, 200) : ''
+    const allProducts = liveCatalogue(data)
+    const stock = data?.stock ?? {}
+    if (query) {
+      const matches = searchProducts(allProducts, query)
+      if (matches.length === 0) {
+        return { ok: true, output: 'No products matched that search. Do not guess product details. Ask the customer for the product name or brand.' }
+      }
+      return { ok: true, output: productLines(matches, stock).join('\n') }
     }
-    return { ok: true, output: productLines(matches, stock).join('\n') }
+    const names = sellerNames()
+    const every = allProducts.map((product) => ({ product, seller: names.get(product.seller) ?? product.seller }))
+    return { ok: true, output: productLines(every, stock).join('\n') }
   }
-  const names = sellerNames()
-  const every = allProducts.map((product) => ({ product, seller: names.get(product.seller) ?? product.seller }))
-  return { ok: true, output: productLines(every, stock).join('\n') }
+  if (name === 'lookup_order') {
+    if (!lookupOrder) return { ok: false, output: 'Order lookup is not available.' }
+    const raw = input && typeof input === 'object' ? (input as { reference?: unknown; email?: unknown }) : {}
+    const reference = typeof raw.reference === 'string' ? raw.reference.trim() : ''
+    const email = typeof raw.email === 'string' ? raw.email.trim() : ''
+    if (!reference || !email) return { ok: false, output: 'Provide an order reference and the email used for the order.' }
+    try {
+      return { ok: true, output: await lookupOrder(reference, email) }
+    } catch {
+      return { ok: false, output: 'Could not look up the order right now.' }
+    }
+  }
+  return { ok: false, output: 'Unknown tool.' }
 }
 
 interface ContentBlock {
@@ -147,12 +185,20 @@ const textOf = (blocks: ContentBlock[]) =>
     .join('\n')
     .trim()
 
-// The agent loop: ask the model, run any tools it calls, send the results back,
+// Paw Bot's loop: ask the model, run any tools it calls, send the results back,
 // and repeat until it writes a final answer. The loop has a step limit.
-export async function askAgent(apiKey: string, model: string, system: string, messages: ChatMessage[], data: CatalogueData | null = null) {
+export async function askPawBot(
+  apiKey: string,
+  model: string,
+  system: string,
+  messages: ChatMessage[],
+  data: CatalogueData | null = null,
+  lookupOrder?: (reference: string, email: string) => Promise<string>,
+) {
+  const tools = shopTools(lookupOrder)
   const conversation: unknown[] = messages.map((message) => ({ role: message.role, content: message.content }))
   for (let step = 0; step < MAX_AGENT_STEPS; step += 1) {
-    const blocks = await callClaude(apiKey, model, system, conversation, productTools)
+    const blocks = await callClaude(apiKey, model, system, conversation, tools)
     const toolCalls = blocks.filter((block) => block?.type === 'tool_use')
     if (toolCalls.length === 0) {
       const reply = textOf(blocks)
@@ -160,15 +206,17 @@ export async function askAgent(apiKey: string, model: string, system: string, me
       return reply
     }
     conversation.push({ role: 'assistant', content: blocks })
-    const results = toolCalls.map((call) => {
-      const run = runShopTool(typeof call.name === 'string' ? call.name : '', call.input, data)
-      return {
-        type: 'tool_result',
-        tool_use_id: call.id ?? '',
-        content: run.output,
-        ...(run.ok ? {} : { is_error: true }),
-      }
-    })
+    const results = await Promise.all(
+      toolCalls.map(async (call) => {
+        const run = await runShopTool(typeof call.name === 'string' ? call.name : '', call.input, data, lookupOrder)
+        return {
+          type: 'tool_result',
+          tool_use_id: call.id ?? '',
+          content: run.output,
+          ...(run.ok ? {} : { is_error: true }),
+        }
+      }),
+    )
     conversation.push({ role: 'user', content: results })
   }
   throw new Error('The helper used too many steps.')

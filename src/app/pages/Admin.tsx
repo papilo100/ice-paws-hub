@@ -18,7 +18,7 @@ const onlineRevenue = (total: number) => money(Math.round(total * 100) / 100)
 
 export function Admin() {
   const { user, signOut } = useSession()
-  const { products } = useCatalogue()
+  const { products, stock } = useCatalogue()
   const [orders, setOrders] = useState<OrderSummary[]>([])
   const [enquiries, setEnquiries] = useState<Enquiry[]>([])
   const sales = useSales()
@@ -55,6 +55,9 @@ export function Admin() {
       )
     : products
 
+  const lowStock = products
+    .filter((product) => (stock[product.slug] ?? 0) <= 5)
+    .sort((a, b) => (stock[a.slug] ?? 0) - (stock[b.slug] ?? 0))
   const ordersTaken = orders.reduce((sum, order) => sum + order.total, 0)
   const tillTaken = takings(sales)
   const itemsSold = sales.reduce((sum, sale) => sum + sale.lines.reduce((n, line) => n + line.quantity, 0), 0)
@@ -121,6 +124,23 @@ export function Admin() {
             </li>
           ))}
         </ul>
+
+        {lowStock.length > 0 && (
+          <section className="mt-10 rounded-card border border-line bg-surface">
+            <div className="flex items-center justify-between border-b border-line px-5 py-4">
+              <h2 className="text-[16px] font-medium">Low stock alerts</h2>
+              <span className="text-[12.5px] text-muted">{lowStock.length} items at 5 or fewer</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {lowStock.slice(0, 10).map((product) => (
+                <li key={product.slug} className="flex items-center justify-between px-5 py-3 text-[13px]">
+                  <span className="truncate">{product.name}</span>
+                  <span className="tabular-nums text-muted">{stock[product.slug] ?? 0} left</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="mt-10">
           <ProductAdmin />
