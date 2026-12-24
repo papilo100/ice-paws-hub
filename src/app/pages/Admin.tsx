@@ -56,7 +56,10 @@ export function Admin() {
     : products
 
   const lowStock = products
-    .filter((product) => (stock[product.slug] ?? 0) <= 5)
+    .filter((product) => {
+      const count = stock[product.slug] ?? 0
+      return count >= 1 && count <= 5
+    })
     .sort((a, b) => (stock[a.slug] ?? 0) - (stock[b.slug] ?? 0))
   const ordersTaken = orders.reduce((sum, order) => sum + order.total, 0)
   const tillTaken = takings(sales)
@@ -129,7 +132,7 @@ export function Admin() {
           <section className="mt-10 rounded-card border border-line bg-surface">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <h2 className="text-[16px] font-medium">Low stock alerts</h2>
-              <span className="text-[12.5px] text-muted">{lowStock.length} items at 5 or fewer</span>
+              <span className="text-[12.5px] text-muted">{lowStock.length} items running low</span>
             </div>
             <ul className="divide-y divide-line">
               {lowStock.slice(0, 10).map((product) => (
