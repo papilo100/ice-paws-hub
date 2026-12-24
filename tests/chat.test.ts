@@ -91,7 +91,7 @@ test('chat sends shop facts and matching products to Anthropic and returns the r
   expect(sent.model).toBe('claude-haiku-5-5')
   expect(sent.max_tokens).toBe(350)
   expect(sent.messages).toEqual([{ role: 'user', content: 'How much is the cloud nap dog bed and delivery?' }])
-  expect(sent.system).toContain('14 Allen Avenue')
+  expect(sent.system).toContain('Gbada')
   expect(sent.system).toContain('Standard is 3 to 5 business days')
   expect(sent.system).toContain('Cloud nap dog bed')
   expect(sent.system).toContain('₦89,000')

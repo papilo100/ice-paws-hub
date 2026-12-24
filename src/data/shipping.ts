@@ -6,7 +6,7 @@ export const FREE_SHIPPING_AT = 75000
 // The shop's home location. Change these values to move the store; the footer,
 // services page and checkout all read them.
 export const storeLocation = {
-  address: '14 Allen Avenue, Ikeja',
+  address: 'Gbada',
   city: 'Lagos',
   state: 'Lagos',
   country: 'Nigeria',
@@ -37,9 +37,9 @@ export interface PickupPoint {
   hours: string
 }
 
-// One pickup branch for now. Add more branches here when they open.
+// One store for now. Add more branches here when they open.
 export const pickupPoints: PickupPoint[] = [
-  { key: 'ikeja', name: 'Ice Paw’s Hub Ikeja', address: '14 Allen Avenue, Ikeja, Lagos', hours: 'Mon to Sat, 9am to 6pm' },
+  { key: 'gbada', name: 'Ice Paw’s Hub', address: 'Gbada, Lagos, Nigeria', hours: 'Mon to Sat, 9am to 6pm' },
 ]
 
 export type PaymentMethod = 'card' | 'transfer'

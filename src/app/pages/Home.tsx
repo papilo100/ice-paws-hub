@@ -287,7 +287,7 @@ export function Home() {
                 <p className="text-[13px] text-muted">Notice · Boarding &amp; grooming</p>
                 <h2 className="font-display mt-2 text-balance text-[28px] leading-[1.05] sm:text-[36px] lg:text-[42px]">Going away, or just overdue a bath?</h2>
                 <p className="mt-4 max-w-lg text-[16px] leading-relaxed text-muted">
-                  We keep a small number of kennels and a groom room at the shop on Allen Avenue. Send us an enquiry with your dates and we will write back
+                  We keep a small number of kennels and a groom room at the shop in Gbada. Send us an enquiry with your dates and we will write back
                   with availability — no account, no card, nothing taken until we have spoken.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
