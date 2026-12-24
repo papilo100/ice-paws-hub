@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import app from '../src/worker/index'
 import { resetChatRateLimit } from '../src/worker/chat'
 import { runShopTool } from '../src/worker/paw-bot'
+import { createMemoryOrders } from '../src/worker/orders'
 
 const originalFetch = globalThis.fetch
 
@@ -163,4 +164,42 @@ test('Paw Bot calls list_products, sends the result back and returns the final r
   const unknown = await runShopTool('drop_tables', {}, null)
   expect(unknown.ok).toBe(false)
   expect(unknown.output).toBe('Unknown tool.')
+})
+
+test('Paw Bot calls lookup_order, sends the result back and returns the final reply', async () => {
+  const orders = createMemoryOrders()
+  const sent: any[] = []
+  globalThis.fetch = (async (_input: any, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body))
+    sent.push(body)
+    if (sent.length === 1) {
+      return Response.json({ content: [{ type: 'tool_use', id: 'tool-2', name: 'lookup_order', input: { reference: 'PP-ABC123', email: 'sam@example.com' } }] })
+    }
+    return Response.json({ content: [{ type: 'text', text: 'Your order PP-ABC123 is on its way.' }] })
+  }) as unknown as typeof fetch
+
+  const response = await post(
+    { messages: [{ role: 'user', content: 'Where is my order PP-ABC123?' }] },
+    { ANTHROPIC_API_KEY: 'test-key', ORDERS: orders },
+    'chat-order',
+  )
+  expect(response.status).toBe(200)
+  expect((await readJson(response)).reply).toBe('Your order PP-ABC123 is on its way.')
+  expect(sent.length).toBe(2)
+  expect(sent[0].tools.map((tool: any) => tool.name)).toEqual(['list_products', 'lookup_order'])
+  expect(sent[1].messages.length).toBe(3)
+  expect(sent[1].messages[1].role).toBe('assistant')
+  const result = sent[1].messages[2]
+  expect(result.role).toBe('user')
+  expect(result.content[0].type).toBe('tool_result')
+  expect(result.content[0].tool_use_id).toBe('tool-2')
+  expect(result.content[0].content).toContain('We could not find an order')
+
+  const lookup = async (reference: string, _email: string) => `Order ${reference}: delivery, payment card, total 89000 Naira, placed 2026-01-01.`
+  const found = await runShopTool('lookup_order', { reference: 'PP-ABC123', email: 'sam@example.com' }, null, lookup)
+  expect(found.ok).toBe(true)
+  expect(found.output).toContain('PP-ABC123')
+  const missing = await runShopTool('lookup_order', {}, null, lookup)
+  expect(missing.ok).toBe(false)
+  expect(missing.output).toBe('Provide an order reference and the email used for the order.')
 })
