@@ -13,6 +13,7 @@ import { allowChatMessage, anthropicKey, buildChatSystem, chatEnabled, chatModel
 import { d1Enquiries, type EnquiriesRepo, type Enquiry } from './enquiries'
 import { d1Orders, findOrder, type OrdersRepo } from './orders'
 import { d1AbandonedBags, type AbandonedBagsRepo, type AbandonedBag, type AbandonedBagItem } from './abandoned'
+import { d1Sales, type SalesRepo, type SaleRecord } from './sales'
 import { d1Payments, initializePayment, validWebhookSignature, verifyPayment, type PaymentRecord, type PaymentsRepo } from './payments'
 import { notifyEnquiryReceived, notifyOrderPlaced } from './notifications'
 import type { OrderSummary } from '../data/orders'
@@ -30,6 +31,7 @@ type Env = StaffEnv & {
   ORDERS?: OrdersRepo
   ENQUIRIES?: EnquiriesRepo
   ABANDONED_BAGS?: AbandonedBagsRepo
+  SALES?: SalesRepo
   SITE_URL?: string
   PAYSTACK_SECRET_KEY?: string
   ANTHROPIC_API_KEY?: string
@@ -41,6 +43,7 @@ const paymentsRepo = (env: Env | undefined): PaymentsRepo | null => (env?.PAYMEN
 const ordersRepo = (env: Env | undefined): OrdersRepo | null => (env?.ORDERS ? env.ORDERS : env?.DB ? d1Orders(env.DB) : null)
 const enquiriesRepo = (env: Env | undefined): EnquiriesRepo | null => (env?.ENQUIRIES ? env.ENQUIRIES : env?.DB ? d1Enquiries(env.DB) : null)
 const abandonedBagsRepo = (env: Env | undefined): AbandonedBagsRepo | null => (env?.ABANDONED_BAGS ? env.ABANDONED_BAGS : env?.DB ? d1AbandonedBags(env.DB) : null)
+const salesRepo = (env: Env | undefined): SalesRepo | null => (env?.SALES ? env.SALES : env?.DB ? d1Sales(env.DB) : null)
 const paystackSecret = (env: Env | undefined) => env?.PAYSTACK_SECRET_KEY?.trim() ?? ''
 
 // Online payment needs both the Paystack key and a store for payment records.
@@ -816,6 +819,115 @@ app.get('/api/orders', async (c) => {
   } catch {
     return c.json({ error: 'Orders are not available right now.' }, 503, { 'cache-control': 'no-store' })
   }
+})
+
+// Walk-in till sales saved on the server, so the admin desk and the till agree
+// across devices. Creating and listing them needs a signed-in staff session.
+app.get('/api/sales', async (c) => {
+  const user = await readSession(c)
+  if (!user) return c.json({ error: 'Sign in first.' }, 401, { 'cache-control': 'no-store' })
+  const sales = salesRepo(c.env)
+  if (!sales) return c.json({ sales: [] }, 200, { 'cache-control': 'no-store' })
+  const limit = Number(c.req.query('limit') ?? 50)
+  try {
+    const list = await sales.list(Number.isFinite(limit) ? limit : 50)
+    return c.json({ sales: list }, 200, { 'cache-control': 'no-store' })
+  } catch {
+    return c.json({ error: 'Sales are not available right now.' }, 503, { 'cache-control': 'no-store' })
+  }
+})
+
+app.get('/api/sales/:reference', async (c) => {
+  const user = await readSession(c)
+  if (!user) return c.json({ error: 'Sign in first.' }, 401, { 'cache-control': 'no-store' })
+  const reference = c.req.param('reference').trim()
+  if (!reference) return c.json({ error: 'Choose the sale to look up.' }, 400, { 'cache-control': 'no-store' })
+  const sales = salesRepo(c.env)
+  if (!sales) return c.json({ error: 'Sales are not available right now.' }, 503, { 'cache-control': 'no-store' })
+  try {
+    const sale = await sales.get(reference)
+    if (!sale) return c.json({ error: 'We could not find that sale.' }, 404, { 'cache-control': 'no-store' })
+    return c.json(sale, 200, { 'cache-control': 'no-store' })
+  } catch {
+    return c.json({ error: 'Sales are not available right now.' }, 503, { 'cache-control': 'no-store' })
+  }
+})
+
+app.post('/api/sales', async (c) => {
+  if (!sameOrigin(c)) return c.json({ error: 'Blocked.' }, 403)
+  const user = await readSession(c)
+  if (!user) return c.json({ error: 'Sign in first.' }, 401)
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null)
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'Send the sale as a JSON object.' }, 400)
+
+  const reference = typeof body.reference === 'string' && body.reference.trim() ? body.reference.trim() : `TILL-${Date.now().toString(36).toUpperCase().slice(-6)}`
+  const at = typeof body.at === 'string' && body.at.trim() ? body.at.trim() : new Date().toISOString()
+  const rawLines = body.lines
+  if (!Array.isArray(rawLines) || rawLines.length === 0 || rawLines.length > 100) return c.json({ error: 'Add between 1 and 100 lines to the sale.' }, 400)
+  const lines: SaleRecord['lines'] = []
+  for (const raw of rawLines) {
+    const line = raw as { slug?: unknown; name?: unknown; price?: unknown; quantity?: unknown } | null
+    const slug = line && typeof line.slug === 'string' ? line.slug.trim() : ''
+    if (!slug) return c.json({ error: 'Check the lines in the sale.' }, 400)
+    const quantity = line?.quantity
+    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 999) return c.json({ error: 'Check the quantities in the sale.' }, 400)
+    const price = line?.price
+    if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) return c.json({ error: 'Check the prices in the sale.' }, 400)
+    lines.push({
+      slug,
+      name: typeof line?.name === 'string' && line.name.trim() ? line.name.trim() : slug,
+      price,
+      quantity,
+    })
+  }
+  const total = body.total
+  if (typeof total !== 'number' || !Number.isFinite(total) || total < 0) return c.json({ error: 'Check the sale total.' }, 400)
+  let payment: SaleRecord['payment'] = 'cash'
+  if (body.payment !== undefined) {
+    if (body.payment !== 'cash' && body.payment !== 'card' && body.payment !== 'transfer') return c.json({ error: 'Choose a payment method.' }, 400)
+    payment = body.payment
+  }
+  const tendered = typeof body.tendered === 'number' && Number.isFinite(body.tendered) ? body.tendered : undefined
+  const change = typeof body.change === 'number' && Number.isFinite(body.change) ? body.change : undefined
+  const sale: SaleRecord = {
+    reference,
+    at,
+    lines,
+    total,
+    payment,
+    tendered,
+    change,
+    cashier: typeof body.cashier === 'string' && body.cashier.trim() ? body.cashier.trim() : user.name,
+    cashierEmail: typeof body.cashierEmail === 'string' && body.cashierEmail.trim() ? body.cashierEmail.trim() : user.email,
+    orderMethod: body.orderMethod === 'online' ? 'online' : 'walk-in',
+    refunded: body.refunded === true,
+    refundedAt: typeof body.refundedAt === 'string' ? body.refundedAt : undefined,
+  }
+
+  const repo = salesRepo(c.env)
+  if (!repo) return c.json({ error: 'Sales are not available right now.' }, 503)
+  try {
+    await repo.create(sale)
+  } catch {
+    return c.json({ error: 'The sale could not be saved. Try again.' }, 503)
+  }
+  return c.json({ ok: true, reference, sale }, 201)
+})
+
+app.post('/api/sales/:reference/refund', async (c) => {
+  if (!sameOrigin(c)) return c.json({ error: 'Blocked.' }, 403)
+  const user = await readSession(c)
+  if (!user) return c.json({ error: 'Sign in first.' }, 401)
+  const reference = c.req.param('reference').trim()
+  if (!reference) return c.json({ error: 'Choose the sale to refund.' }, 400)
+  const repo = salesRepo(c.env)
+  if (!repo) return c.json({ error: 'Sales are not available right now.' }, 503)
+  try {
+    await repo.markRefunded(reference, new Date().toISOString())
+  } catch {
+    return c.json({ error: 'The sale could not be refunded. Try again.' }, 503)
+  }
+  return c.json({ ok: true }, 200, { 'cache-control': 'no-store' })
 })
 
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404))

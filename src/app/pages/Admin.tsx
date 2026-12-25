@@ -11,7 +11,7 @@ import { ProductAdmin } from '../components/ProductAdmin'
 import { SearchBar } from '../components/SearchBar'
 import { useCatalogue } from '../lib/catalogue'
 import { money } from '../lib/cart'
-import { formatStamp, takings, useSales } from '../lib/records'
+import { formatStamp, takings, useSales, type Sale } from '../lib/records'
 import { useSession } from '../lib/session'
 
 const onlineRevenue = (total: number) => money(Math.round(total * 100) / 100)
@@ -21,7 +21,9 @@ export function Admin() {
   const { products, stock } = useCatalogue()
   const [orders, setOrders] = useState<OrderSummary[]>([])
   const [enquiries, setEnquiries] = useState<Enquiry[]>([])
-  const sales = useSales()
+  const localSales = useSales()
+  const [serverSales, setServerSales] = useState<Sale[] | null>(null)
+  const sales = serverSales ?? localSales
   useEffect(() => {
     let alive = true
     fetch('/api/orders')
@@ -38,6 +40,14 @@ export function Admin() {
         if (!alive) return
         const body = value && typeof value === 'object' ? (value as { enquiries?: unknown }) : null
         setEnquiries(Array.isArray(body?.enquiries) ? (body!.enquiries as Enquiry[]) : [])
+      })
+      .catch(() => {})
+    fetch('/api/sales')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value: unknown) => {
+        if (!alive) return
+        const body = value && typeof value === 'object' ? (value as { sales?: unknown }) : null
+        if (Array.isArray(body?.sales)) setServerSales(body!.sales as Sale[])
       })
       .catch(() => {})
     return () => {

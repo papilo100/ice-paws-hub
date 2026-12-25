@@ -26,7 +26,23 @@ export function Pos() {
   const { user, signOut } = useSession()
   const { products, takeStock, restoreStock } = useCatalogue()
   const [orders, setOrders] = useState<OrderSummary[]>([])
-  const sales = useSales()
+  const localSales = useSales()
+  const [serverSales, setServerSales] = useState<Sale[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    fetch('/api/sales')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value: unknown) => {
+        if (!alive) return
+        const body = value && typeof value === 'object' ? (value as { sales?: unknown }) : null
+        if (Array.isArray(body?.sales)) setServerSales(body!.sales as Sale[])
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+  const sales = serverSales ?? localSales
   useEffect(() => {
     let alive = true
     fetch('/api/orders')
@@ -51,6 +67,16 @@ export function Pos() {
     setRefunding(sale.reference)
     const result = await refundTillSale(sale, { restoreStock, markRefunded: refundSale })
     if (result.error) setError(result.error)
+    else {
+      try {
+        await fetch(`/api/sales/${sale.reference}/refund`, { method: 'POST' })
+        setServerSales((prev) =>
+          prev ? prev.map((entry) => (entry.reference === sale.reference ? { ...entry, refunded: true, refundedAt: new Date().toISOString() } : entry)) : prev,
+        )
+      } catch {
+        // Best effort.
+      }
+    }
     setRefunding(null)
   }
   const [orderView, setOrderView] = useState<'walk-in' | 'online'>('walk-in')
@@ -144,6 +170,20 @@ export function Pos() {
     if (result.error) {
       setError(result.error)
       return
+    }
+    // Persist the walk-in sale on the server so every device sees it.
+    try {
+      const response = await fetch('/api/sales', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sale),
+      })
+      if (response.ok) {
+        const body = (await response.json().catch(() => null)) as { sale?: Sale } | null
+        setServerSales((prev) => [body?.sale ?? sale, ...(prev ?? localSales)].slice(0, 200))
+      }
+    } catch {
+      // Best effort: the local sale is already recorded.
     }
     setReceipt(sale)
     setLines([])

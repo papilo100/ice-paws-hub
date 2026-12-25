@@ -9,6 +9,7 @@ import { mergeStockLines, type CatalogueRepo } from './src/worker/catalogue'
 import { createMemoryPayments, type PaymentsRepo } from './src/worker/payments'
 import { createMemoryOrders, type OrdersRepo } from './src/worker/orders'
 import { createMemoryAbandonedBags, type AbandonedBagsRepo } from './src/worker/abandoned'
+import { createMemorySales, type SalesRepo } from './src/worker/sales'
 
 const isBun = typeof (globalThis as { Bun?: unknown }).Bun !== 'undefined'
 
@@ -59,7 +60,7 @@ function createMemoryCatalogue(): CatalogueRepo {
 // and answer /api/* with the same Hono app the Worker exports, so the checkout,
 // newsletter and staff sign-in still work locally. The production build always
 // uses the plugin. `secrets` is the Worker's bindings for staff auth (.env here).
-function localApi(secrets: () => Record<string, string | undefined>, catalogue: CatalogueRepo, payments: PaymentsRepo, orders: OrdersRepo, abandonedBags: AbandonedBagsRepo): Plugin {
+function localApi(secrets: () => Record<string, string | undefined>, catalogue: CatalogueRepo, payments: PaymentsRepo, orders: OrdersRepo, abandonedBags: AbandonedBagsRepo, sales: SalesRepo): Plugin {
   return {
     name: 'local-api',
     configureServer(server) {
@@ -91,6 +92,7 @@ function localApi(secrets: () => Record<string, string | undefined>, catalogue: 
             PAYMENTS: payments,
             ORDERS: orders,
             ABANDONED_BAGS: abandonedBags,
+            SALES: sales,
             SITE_URL: 'http://127.0.0.1:5173',
           })
           res.statusCode = response.status
@@ -123,9 +125,10 @@ export default defineConfig(({ command, mode }) => {
   const devPayments = createMemoryPayments()
   const devOrders = createMemoryOrders()
   const devAbandonedBags = createMemoryAbandonedBags()
+  const devSales = createMemorySales()
 
   return {
-    plugins: [react(), tailwindcss(), command === 'build' || !isBun ? cloudflare() : localApi(secrets, devCatalogue, devPayments, devOrders, devAbandonedBags)],
+    plugins: [react(), tailwindcss(), command === 'build' || !isBun ? cloudflare() : localApi(secrets, devCatalogue, devPayments, devOrders, devAbandonedBags, devSales)],
     server: { port: 5173, strictPort: false, host: '127.0.0.1' },
   }
 })

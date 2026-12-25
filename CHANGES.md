@@ -465,8 +465,8 @@ passed. Tests: 33 pass, 0 fail.
 
 ## Known gaps
 
-- Orders and added products, stock and removed products are saved on the server
-  in D1. Walk-in till sales stay in this browser only.
+- Orders, walk-in till sales, added products, stock and removed products are saved
+  on the server in D1, so the admin desk and the till agree across devices.
 - Online payment needs the Paystack secret key on the site before it can charge
   money; until then the checkout offers bank transfer only.
 - The boarding and grooming form now sends a confirmation email to the customer and an alert to staff when RESEND_API_KEY is set. WhatsApp/SMS alerts go through Sent when SENT_API_KEY is set.
