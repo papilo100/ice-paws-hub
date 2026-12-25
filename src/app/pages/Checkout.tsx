@@ -96,6 +96,25 @@ export function Checkout() {
   // Once the order is placed the bag is emptied on purpose: do not bounce to the shop then.
   const placed = useRef(false)
 
+  // Save the bag on the server so a nudge can bring the customer back to finish it.
+  useEffect(() => {
+    if (placed.current) return
+    if (cart.items.length === 0) return
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return
+    const handle = setTimeout(() => {
+      fetch('/api/bags/abandoned', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          phone: destination.phone,
+          items: cart.items.map((i) => ({ slug: i.slug, option: i.option, quantity: i.quantity, name: i.product.name, price: piecePrice(i.product) })),
+        }),
+      }).catch(() => {})
+    }, 800)
+    return () => clearTimeout(handle)
+  }, [email, cart.items, destination.phone])
+
   // Online payment needs the server's Paystack key and a payment store.
   useEffect(() => {
     let alive = true

@@ -15,6 +15,7 @@ interface CartState {
   setQuantity: (slug: string, option: string | undefined, quantity: number) => void
   remove: (slug: string, option?: string) => void
   clear: () => void
+  restore: (lines: { slug: string; option?: string; quantity: number }[]) => void
   setOpen: (open: boolean) => void
   count: number
   subtotal: number
@@ -98,6 +99,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const remove = useCallback((slug: string, option?: string) => setLines((prev) => prev.filter((l) => !same(l, slug, option))), [])
   const clear = useCallback(() => setLines([]), [])
+  const restore = useCallback((incoming: { slug: string; option?: string; quantity: number }[]) => {
+    setLines(incoming.map((line) => ({ slug: line.slug, option: line.option, quantity: line.quantity })))
+  }, [])
 
   const value = useMemo<CartState>(() => {
     const items = lines.flatMap((l) => {
@@ -110,12 +114,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setQuantity,
       remove,
       clear,
+      restore,
       setOpen,
       items,
       count: items.reduce((n, l) => n + l.quantity, 0),
       subtotal: items.reduce((n, l) => n + lineTotal(l.product, l.quantity), 0),
     }
-  }, [lines, open, add, setQuantity, remove, clear, productBySlug])
+  }, [lines, open, add, setQuantity, remove, clear, restore, productBySlug])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

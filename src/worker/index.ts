@@ -12,6 +12,7 @@ import { askPawBot } from './paw-bot'
 import { allowChatMessage, anthropicKey, buildChatSystem, chatEnabled, chatModel, parseChatMessages } from './chat'
 import { d1Enquiries, type EnquiriesRepo, type Enquiry } from './enquiries'
 import { d1Orders, findOrder, type OrdersRepo } from './orders'
+import { d1AbandonedBags, type AbandonedBagsRepo, type AbandonedBag, type AbandonedBagItem } from './abandoned'
 import { d1Payments, initializePayment, validWebhookSignature, verifyPayment, type PaymentRecord, type PaymentsRepo } from './payments'
 import { notifyEnquiryReceived, notifyOrderPlaced } from './notifications'
 import type { OrderSummary } from '../data/orders'
@@ -28,6 +29,8 @@ type Env = StaffEnv & {
   PAYMENTS?: PaymentsRepo
   ORDERS?: OrdersRepo
   ENQUIRIES?: EnquiriesRepo
+  ABANDONED_BAGS?: AbandonedBagsRepo
+  SITE_URL?: string
   PAYSTACK_SECRET_KEY?: string
   ANTHROPIC_API_KEY?: string
   ANTHROPIC_MODEL?: string
@@ -37,6 +40,7 @@ const catalogueRepo = (env: Env | undefined): CatalogueRepo | null => (env?.CATA
 const paymentsRepo = (env: Env | undefined): PaymentsRepo | null => (env?.PAYMENTS ? env.PAYMENTS : env?.DB ? d1Payments(env.DB) : null)
 const ordersRepo = (env: Env | undefined): OrdersRepo | null => (env?.ORDERS ? env.ORDERS : env?.DB ? d1Orders(env.DB) : null)
 const enquiriesRepo = (env: Env | undefined): EnquiriesRepo | null => (env?.ENQUIRIES ? env.ENQUIRIES : env?.DB ? d1Enquiries(env.DB) : null)
+const abandonedBagsRepo = (env: Env | undefined): AbandonedBagsRepo | null => (env?.ABANDONED_BAGS ? env.ABANDONED_BAGS : env?.DB ? d1AbandonedBags(env.DB) : null)
 const paystackSecret = (env: Env | undefined) => env?.PAYSTACK_SECRET_KEY?.trim() ?? ''
 
 // Online payment needs both the Paystack key and a store for payment records.
@@ -500,6 +504,79 @@ app.post('/api/newsletter', async (c) => {
   return c.json({ ok: true, demo: true })
 })
 
+// Abandoned bag recovery: save a customer's bag with a secret token so a nudge
+// (email or WhatsApp) can link back to it and finish checkout. Nothing is
+// charged here; the bag is only stored until the customer checks out or it
+// expires.
+function abandonedBagToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+app.post('/api/bags/abandoned', async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null)
+  if (!body || typeof body !== 'object') return c.json({ error: 'Send the bag as a JSON object.' }, 400)
+  const email = typeof body.email === 'string' ? body.email.trim() : ''
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ error: 'Enter a valid email address.' }, 400)
+  const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
+  const rawItems = body.items
+  if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 100) return c.json({ error: 'Add between 1 and 100 items to your bag.' }, 400)
+  const items: AbandonedBagItem[] = []
+  for (const raw of rawItems) {
+    const item = raw as { slug?: unknown; quantity?: unknown; option?: unknown; name?: unknown; price?: unknown } | null
+    const slug = item && typeof item.slug === 'string' ? item.slug.trim() : ''
+    if (!slug) return c.json({ error: 'Check the items in your bag.' }, 400)
+    const quantity = item?.quantity
+    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return c.json({ error: 'Check the quantities in your bag.' }, 400)
+    items.push({
+      slug,
+      option: typeof item?.option === 'string' ? item.option : undefined,
+      quantity,
+      name: typeof item?.name === 'string' ? item.name : undefined,
+      price: typeof item?.price === 'number' && Number.isFinite(item.price) && item.price > 0 ? item.price : undefined,
+    })
+  }
+  const repo = abandonedBagsRepo(c.env)
+  if (!repo) return c.json({ error: 'Bag saving is not available right now.' }, 503)
+  const token = abandonedBagToken()
+  const bag: AbandonedBag = { token, email, phone, items, createdAt: new Date().toISOString() }
+  try {
+    await repo.create(bag)
+  } catch {
+    return c.json({ error: 'The bag could not be saved. Try again.' }, 503)
+  }
+  const origin = new URL(c.req.url).origin
+  return c.json({ ok: true, token, restoreUrl: `${origin}/?bag=${token}` }, 201)
+})
+
+app.get('/api/bags/abandoned/:token', async (c) => {
+  const token = c.req.param('token').trim()
+  if (!token) return c.json({ error: 'Choose the bag to open.' }, 400, { 'cache-control': 'no-store' })
+  const repo = abandonedBagsRepo(c.env)
+  if (!repo) return c.json({ error: 'Bags are not available right now.' }, 503, { 'cache-control': 'no-store' })
+  let bag: AbandonedBag | null
+  try {
+    bag = await repo.get(token)
+  } catch {
+    return c.json({ error: 'Bags are not available right now.' }, 503, { 'cache-control': 'no-store' })
+  }
+  if (!bag) return c.json({ error: 'We could not find that bag.' }, 404, { 'cache-control': 'no-store' })
+  return c.json({ ok: true, email: bag.email, items: bag.items }, 200, { 'cache-control': 'no-store' })
+})
+
+app.delete('/api/bags/abandoned/:token', async (c) => {
+  const token = c.req.param('token').trim()
+  if (!token) return c.json({ error: 'Choose the bag to clear.' }, 400)
+  const repo = abandonedBagsRepo(c.env)
+  if (!repo) return c.json({ error: 'Bags are not available right now.' }, 503)
+  try {
+    await repo.remove(token)
+  } catch {
+    return c.json({ error: 'The bag could not be cleared. Try again.' }, 503)
+  }
+  return c.json({ ok: true })
+})
+
 // Paw Bot, the shop chat helper: the button asks whether the chat is on, and questions go to
 // Anthropic Claude with shop facts and product matches. The API key stays on the
 // server; without it the button stays hidden.
@@ -768,4 +845,34 @@ app.all('*', async (c) => {
   })
 })
 
-export default app
+// Scheduled nudge for abandoned bags. Runs from the Cloudflare cron trigger; it
+// is also safe to call by hand for testing.
+async function runAbandonedBagNudges(env: Env) {
+  const repo = abandonedBagsRepo(env)
+  if (!repo) return
+  const siteUrl = (env.SITE_URL ?? '').trim() || new URL('https://icepawshub.com').origin
+  const olderThan = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  let bags: AbandonedBag[] = []
+  try {
+    bags = await repo.listUnnotified(olderThan)
+  } catch {
+    return
+  }
+  for (const bag of bags) {
+    const restoreUrl = `${siteUrl}/?bag=${bag.token}`
+    try {
+      const { notifyAbandonedBag } = await import('./notifications')
+      await notifyAbandonedBag(bag, restoreUrl, env)
+      await repo.markNotified(bag.token, new Date().toISOString())
+    } catch {
+      // Best effort: try the next bag.
+    }
+  }
+}
+
+const worker = Object.assign(app, {
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(runAbandonedBagNudges(env))
+  },
+})
+export default worker

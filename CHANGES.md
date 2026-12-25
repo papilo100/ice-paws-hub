@@ -448,6 +448,16 @@ disabled when online payment is off, and the order button reads "Pay ₦X online
   receive staff alerts. The default email sender is Resend sandbox address
   until `NOTIFICATIONS_FROM_EMAIL` is set.
 
+## 31. Abandoned bag recovery
+
+- New file `src/worker/abandoned.ts`: D1 and in-memory stores for abandoned bags with a secret token, item list, created/notified timestamps.
+- `src/worker/index.ts`: `POST /api/bags/abandoned` saves a bag and returns a restore link; `GET /api/bags/abandoned/:token` reads it back; `DELETE` clears it. A scheduled cron (hourly) nudges unnotified bags older than one hour by email and WhatsApp with their contents and a link to finish checkout.
+- `src/app/lib/cart.tsx`: added a `restore` method on the cart.
+- `src/app/App.tsx`: `BagRestore` reads a `?bag=` token from the URL, restores the cart and clears the saved bag.
+- `src/app/pages/Checkout.tsx`: saves the bag on the server while the customer types a valid email, so a nudge can reach them later.
+- `wrangler.jsonc`: added an hourly cron trigger.
+- `vite.config.ts`: local dev gets an in-memory abandoned-bag store and notification secrets.
+
 ## Checks
 
 Run after the last change: `typecheck`, then `test tests`, then `build`. All three

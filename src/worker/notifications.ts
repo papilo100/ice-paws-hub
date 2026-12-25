@@ -6,6 +6,7 @@
 
 import type { OrderSummary } from '../data/orders'
 import type { Enquiry } from './enquiries'
+import type { AbandonedBag } from './abandoned'
 
 type NotifyEnv = {
   RESEND_API_KEY?: string
@@ -138,6 +139,28 @@ ${enquiry.notes ? `<p>Notes: ${escapeHtml(enquiry.notes)}</p>` : ''}`
   const staffText = `New enquiry ${enquiry.reference}: ${enquiry.serviceName} for ${enquiry.petName} (${enquiry.petType}) from ${enquiry.name}. ${enquiry.email}${enquiry.phone ? ', ' + enquiry.phone : ''}.`
   for (const phone of staffPhones) {
     tasks.push(sendWhatsApp(typed, phone, staffText))
+  }
+
+  await Promise.allSettled(tasks)
+}
+export async function notifyAbandonedBag(bag: AbandonedBag, restoreUrl: string, env: unknown): Promise<void> {
+  const typed = env as NotifyEnv | undefined
+  const tasks: Promise<void>[] = []
+
+  const itemsHtml = bag.items
+    .map((item) => `<li>${item.quantity}&times; ${escapeHtml(item.name ?? item.slug)}${item.option ? ` (${escapeHtml(item.option)})` : ''}</li>`)
+    .join('')
+  const customerSubject = 'You left something in your bag at Ice Paw’s Hub'
+  const customerHtml = `<p>Hi,</p>
+<p>You left a few things in your bag at Ice Paw's Hub. Here is what you saved:</p>
+<ul>${itemsHtml}</ul>
+<p>Finish your order here: <a href="${escapeHtml(restoreUrl)}">${escapeHtml(restoreUrl)}</a></p>`
+
+  if (bag.email) tasks.push(sendEmail(typed, bag.email, customerSubject, customerHtml))
+
+  if (bag.phone) {
+    const staffText = `Finish your Ice Paw's Hub order: ${restoreUrl}`
+    tasks.push(sendWhatsApp(typed, bag.phone, staffText))
   }
 
   await Promise.allSettled(tasks)

@@ -8,6 +8,7 @@ import type { Product } from './src/data/products'
 import { mergeStockLines, type CatalogueRepo } from './src/worker/catalogue'
 import { createMemoryPayments, type PaymentsRepo } from './src/worker/payments'
 import { createMemoryOrders, type OrdersRepo } from './src/worker/orders'
+import { createMemoryAbandonedBags, type AbandonedBagsRepo } from './src/worker/abandoned'
 
 const isBun = typeof (globalThis as { Bun?: unknown }).Bun !== 'undefined'
 
@@ -58,7 +59,7 @@ function createMemoryCatalogue(): CatalogueRepo {
 // and answer /api/* with the same Hono app the Worker exports, so the checkout,
 // newsletter and staff sign-in still work locally. The production build always
 // uses the plugin. `secrets` is the Worker's bindings for staff auth (.env here).
-function localApi(secrets: () => Record<string, string | undefined>, catalogue: CatalogueRepo, payments: PaymentsRepo, orders: OrdersRepo): Plugin {
+function localApi(secrets: () => Record<string, string | undefined>, catalogue: CatalogueRepo, payments: PaymentsRepo, orders: OrdersRepo, abandonedBags: AbandonedBagsRepo): Plugin {
   return {
     name: 'local-api',
     configureServer(server) {
@@ -89,6 +90,8 @@ function localApi(secrets: () => Record<string, string | undefined>, catalogue: 
             CATALOGUE: catalogue,
             PAYMENTS: payments,
             ORDERS: orders,
+            ABANDONED_BAGS: abandonedBags,
+            SITE_URL: 'http://127.0.0.1:5173',
           })
           res.statusCode = response.status
           response.headers.forEach((value, key) => res.setHeader(key, value))
@@ -111,13 +114,18 @@ export default defineConfig(({ command, mode }) => {
     PAYSTACK_SECRET_KEY: env.PAYSTACK_SECRET_KEY,
     ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
     ANTHROPIC_MODEL: env.ANTHROPIC_MODEL,
+    RESEND_API_KEY: env.RESEND_API_KEY,
+    STAFF_ALERT_EMAIL: env.STAFF_ALERT_EMAIL,
+    SENT_API_KEY: env.SENT_API_KEY,
+    STAFF_ALERT_PHONE: env.STAFF_ALERT_PHONE,
   })
   const devCatalogue = createMemoryCatalogue()
   const devPayments = createMemoryPayments()
   const devOrders = createMemoryOrders()
+  const devAbandonedBags = createMemoryAbandonedBags()
 
   return {
-    plugins: [react(), tailwindcss(), command === 'build' || !isBun ? cloudflare() : localApi(secrets, devCatalogue, devPayments, devOrders)],
+    plugins: [react(), tailwindcss(), command === 'build' || !isBun ? cloudflare() : localApi(secrets, devCatalogue, devPayments, devOrders, devAbandonedBags)],
     server: { port: 5173, strictPort: false, host: '127.0.0.1' },
   }
 })
