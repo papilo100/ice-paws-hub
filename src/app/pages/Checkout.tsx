@@ -108,7 +108,7 @@ export function Checkout() {
         body: JSON.stringify({
           email: email.trim(),
           phone: destination.phone,
-          items: cart.items.map((i) => ({ slug: i.slug, option: i.option, quantity: i.quantity, name: i.product.name, price: piecePrice(i.product) })),
+          items: cart.items.map((i) => ({ slug: i.slug, option: i.option, quantity: i.quantity, name: i.product.name })),
         }),
       }).catch(() => {})
     }, 800)

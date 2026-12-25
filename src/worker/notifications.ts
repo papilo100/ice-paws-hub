@@ -22,10 +22,7 @@ type NotifyEnv = {
 
 function list(value: unknown): string[] {
   if (typeof value !== 'string') return []
-  return value
-    .split(/[,;]/)
-    .map((part) => part.trim())
-    .filter(Boolean)
+  return [...new Set(value.split(/[,;]/).map((part) => part.trim()).filter(Boolean))]
 }
 
 function resendKey(env: NotifyEnv | undefined): string {
@@ -159,8 +156,7 @@ export async function notifyAbandonedBag(bag: AbandonedBag, restoreUrl: string, 
   if (bag.email) tasks.push(sendEmail(typed, bag.email, customerSubject, customerHtml))
 
   if (bag.phone) {
-    const staffText = `Finish your Ice Paw's Hub order: ${restoreUrl}`
-    tasks.push(sendWhatsApp(typed, bag.phone, staffText))
+    tasks.push(sendWhatsApp(typed, bag.phone, `Finish your Ice Paw's Hub order: ${restoreUrl}`))
   }
 
   await Promise.allSettled(tasks)

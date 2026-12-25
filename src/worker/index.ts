@@ -520,13 +520,13 @@ app.post('/api/bags/abandoned', async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   if (!body || typeof body !== 'object') return c.json({ error: 'Send the bag as a JSON object.' }, 400)
   const email = typeof body.email === 'string' ? body.email.trim() : ''
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ error: 'Enter a valid email address.' }, 400)
+  if (!emailPattern.test(email)) return c.json({ error: 'Enter a valid email address.' }, 400)
   const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
   const rawItems = body.items
   if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 100) return c.json({ error: 'Add between 1 and 100 items to your bag.' }, 400)
   const items: AbandonedBagItem[] = []
   for (const raw of rawItems) {
-    const item = raw as { slug?: unknown; quantity?: unknown; option?: unknown; name?: unknown; price?: unknown } | null
+    const item = raw as { slug?: unknown; quantity?: unknown; option?: unknown; name?: unknown } | null
     const slug = item && typeof item.slug === 'string' ? item.slug.trim() : ''
     if (!slug) return c.json({ error: 'Check the items in your bag.' }, 400)
     const quantity = item?.quantity
@@ -536,7 +536,6 @@ app.post('/api/bags/abandoned', async (c) => {
       option: typeof item?.option === 'string' ? item.option : undefined,
       quantity,
       name: typeof item?.name === 'string' ? item.name : undefined,
-      price: typeof item?.price === 'number' && Number.isFinite(item.price) && item.price > 0 ? item.price : undefined,
     })
   }
   const repo = abandonedBagsRepo(c.env)

@@ -7,7 +7,6 @@ export interface AbandonedBagItem {
   option?: string
   quantity: number
   name?: string
-  price?: number
 }
 
 export interface AbandonedBag {
