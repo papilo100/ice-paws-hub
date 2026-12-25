@@ -83,7 +83,7 @@ function orderItemsHtml(order: OrderSummary): string {
 }
 
 function money(value: number): string {
-  return `₦${Math.round(value * 100) / 100}`
+  return `₦${value.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`
 }
 
 export async function notifyOrderPlaced(order: OrderSummary, env: unknown): Promise<void> {
