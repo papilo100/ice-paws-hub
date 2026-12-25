@@ -13,6 +13,7 @@ import { allowChatMessage, anthropicKey, buildChatSystem, chatEnabled, chatModel
 import { d1Enquiries, type EnquiriesRepo, type Enquiry } from './enquiries'
 import { d1Orders, findOrder, type OrdersRepo } from './orders'
 import { d1Payments, initializePayment, validWebhookSignature, verifyPayment, type PaymentRecord, type PaymentsRepo } from './payments'
+import { notifyEnquiryReceived, notifyOrderPlaced } from './notifications'
 import type { OrderSummary } from '../data/orders'
 
 // The Worker in front of the marketplace. The base catalogue ships with the app
@@ -271,6 +272,7 @@ app.post('/api/orders', async (c) => {
         return c.json({ error: 'The order could not be saved. Try again.' }, 503)
       }
     }
+    await notifyOrderPlaced(storedOrder, c.env)
     return c.json(orderBody)
   }
 
@@ -305,6 +307,7 @@ app.post('/api/orders', async (c) => {
       return c.json({ error: 'The order could not be saved. Try again or choose bank transfer.' }, 503)
     }
   }
+  await notifyOrderPlaced(storedOrder, c.env)
   return c.json({ ...orderBody, authorizationUrl: started.url })
 })
 
@@ -465,6 +468,8 @@ app.post('/api/enquiries', async (c) => {
   } catch {
     return c.json({ error: 'The enquiry could not be saved. Try again.' }, 503)
   }
+
+  await notifyEnquiryReceived(enquiry, c.env)
 
   return c.json({
     ok: true,

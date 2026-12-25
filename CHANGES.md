@@ -431,11 +431,27 @@ disabled when online payment is off, and the order button reads "Pay ₦X online
 - `runShopTool` is now async because `lookup_order` awaits the lookup.
 - Removed the empty leftover `src/worker/agent.ts`.
 
+## 30. Email and WhatsApp notifications for new orders and enquiries
+
+- New file `src/worker/notifications.ts`: `sendEmail` (Resend, `RESEND_API_KEY`) and
+  `sendWhatsApp` (Sent, `SENT_API_KEY` or `SENT_DM_API_KEY`), plus
+  `notifyOrderPlaced` and `notifyEnquiryReceived`. Each send is best-effort: it
+  runs only when its key is set, and a failed send never fails the request.
+- `src/worker/index.ts`: placing an order sends a confirmation email to the
+  customer and an alert email plus optional WhatsApp alert to staff. Saving a
+  boarding or grooming enquiry does the same.
+- `.env`: added commented entries for `RESEND_API_KEY`,
+  `NOTIFICATIONS_FROM_EMAIL`, `STAFF_ALERT_EMAIL`, `SENT_API_KEY` and
+  `STAFF_ALERT_PHONE`. Staff alert recipients can be a comma-separated list via
+  `STAFF_ALERT_EMAILS` / `STAFF_ALERT_PHONES`.
+- `STAFF_ALERT_EMAIL` defaults to nothing; set it (or the plural form) to
+  receive staff alerts. The default email sender is Resend sandbox address
+  until `NOTIFICATIONS_FROM_EMAIL` is set.
+
 ## Checks
 
 Run after the last change: `typecheck`, then `test tests`, then `build`. All three
-passed. Tests: 32 pass, 0 fail (24 API, 4 till, 5 chat, plus 5 in the separate
-buzz-ai app).
+passed. Tests: 33 pass, 0 fail.
 
 ## Known gaps
 
@@ -443,6 +459,6 @@ buzz-ai app).
   in D1. Walk-in till sales stay in this browser only.
 - Online payment needs the Paystack secret key on the site before it can charge
   money; until then the checkout offers bank transfer only.
-- The boarding and grooming form sends no email.
+- The boarding and grooming form now sends a confirmation email to the customer and an alert to staff when RESEND_API_KEY is set. WhatsApp/SMS alerts go through Sent when SENT_API_KEY is set.
 - Social media account URLs and handles are still empty in `src/data/social.ts`.
 - VS Code has no command to save a file. Press `Ctrl+K S` to save all files.
