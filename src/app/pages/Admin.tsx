@@ -14,8 +14,6 @@ import { money } from '../lib/cart'
 import { formatStamp, takings, useSales, type Sale } from '../lib/records'
 import { useSession } from '../lib/session'
 
-const onlineRevenue = (total: number) => money(Math.round(total * 100) / 100)
-
 export function Admin() {
   const { user, signOut } = useSession()
   const { products, stock } = useCatalogue()
@@ -59,12 +57,11 @@ export function Admin() {
 
   const filteredOrders = useMemo(() => {
     const cutoff = range === 'all' ? null : Date.now() - Number(range) * 24 * 60 * 60 * 1000
-    return orders.filter((order) => (cutoff === null ? true : Date.parse(order.placedAt) >= cutoff))
+    return orders.filter((order) => cutoff === null || Date.parse(order.placedAt) >= cutoff)
   }, [orders, range])
-
   const filteredSales = useMemo(() => {
     const cutoff = range === 'all' ? null : Date.now() - Number(range) * 24 * 60 * 60 * 1000
-    return sales.filter((sale) => (cutoff === null ? true : Date.parse(sale.at) >= cutoff))
+    return sales.filter((sale) => cutoff === null || Date.parse(sale.at) >= cutoff)
   }, [sales, range])
 
   const bestSellers = useMemo(() => {
@@ -139,8 +136,8 @@ export function Admin() {
   const itemsSold = sales.reduce((sum, sale) => sum + sale.lines.reduce((n, line) => n + line.quantity, 0), 0)
 
   const stats = [
-    { label: 'Online orders', value: String(orders.length), note: `${onlineRevenue(ordersTaken)} taken` },
-    { label: 'Till sales', value: String(sales.length), note: `${onlineRevenue(tillTaken)} taken` },
+    { label: 'Online orders', value: String(orders.length), note: `${money(ordersTaken)} taken` },
+    { label: 'Till sales', value: String(sales.length), note: `${money(tillTaken)} taken` },
     { label: 'Items rung up', value: String(itemsSold), note: 'at the till, this browser' },
     { label: 'Catalogue', value: String(products.length), note: `${shops.length} shops · ${brandStores.length} brands` },
   ]

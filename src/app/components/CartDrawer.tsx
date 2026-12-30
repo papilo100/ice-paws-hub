@@ -27,6 +27,7 @@ export function CartDrawer() {
   const remaining = Math.max(0, FREE_SHIPPING_AT - cart.subtotal)
   const progress = Math.min(1, cart.subtotal / FREE_SHIPPING_AT)
   const shipping = orderShipping(cart.subtotal, 'delivery', 'standard')
+  const whatsappUrl = whatsappOrderUrl(cart.items, cart.subtotal)
 
   return (
     <AnimatePresence>
@@ -161,9 +162,9 @@ export function CartDrawer() {
                   >
                     Checkout
                   </Button>
-                  {whatsappOrderUrl(cart.items, cart.subtotal) && (
+                  {whatsappUrl && (
                     <a
-                      href={whatsappOrderUrl(cart.items, cart.subtotal)!}
+                      href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-[11px] border border-line-strong text-[14px] transition-colors hover:border-fg"

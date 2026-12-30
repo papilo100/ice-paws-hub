@@ -76,6 +76,7 @@ function Choice({
 
 export function Checkout() {
   const cart = useCart()
+  const whatsappUrl = whatsappOrderUrl(cart.items, cart.subtotal)
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [fulfilment, setFulfilment] = useState<Fulfilment>('delivery')
@@ -395,9 +396,9 @@ export function Checkout() {
             </p>
           </div>
           <SocialOrderNote className="mt-4" />
-          {whatsappOrderUrl(cart.items, cart.subtotal) && (
+          {whatsappUrl && (
             <a
-              href={whatsappOrderUrl(cart.items, cart.subtotal)!}
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[11px] border border-line-strong text-[14px] transition-colors hover:border-fg"
@@ -405,7 +406,6 @@ export function Checkout() {
               Order this bag on WhatsApp
             </a>
           )}
-          )
         </aside>
       </div>
     </Container>
