@@ -21,6 +21,7 @@ import {
 import { SocialOrderNote } from '../components/SocialLinks'
 import { Button, ButtonLink, Container, inputClass } from '../components/ui'
 import { money, useCart } from '../lib/cart'
+import { whatsappOrderUrl } from '../lib/whatsapp'
 import { cx } from '../lib/cx'
 
 const orderKey = (reference: string) => `ice-paws-hub:order:${reference}`
@@ -394,6 +395,17 @@ export function Checkout() {
             </p>
           </div>
           <SocialOrderNote className="mt-4" />
+          {whatsappOrderUrl(cart.items, cart.subtotal) && (
+            <a
+              href={whatsappOrderUrl(cart.items, cart.subtotal)!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[11px] border border-line-strong text-[14px] transition-colors hover:border-fg"
+            >
+              Order this bag on WhatsApp
+            </a>
+          )}
+          )
         </aside>
       </div>
     </Container>

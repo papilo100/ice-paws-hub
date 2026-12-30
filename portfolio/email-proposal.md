@@ -3,7 +3,7 @@
 Before you send this email:
 - Fill in every remaining `[bracket]` (company name, job title and contact name) for each employer.
 - Attach the portfolio as a PDF. Open `portfolio/index.html` in your browser, press `Ctrl+P`, and choose "Save as PDF".
-- You can also add the live site link: https://ice-paw-s-hub-pzrd5x.freebuff.site
+- You can also add the live site link: https://icepawshub.com
 - The CV PDF link is already in the email: https://ice-paw-s-hub-portfolio-mn2lz2.freebuff.site/ISAAC-Gideon-CV.pdf
   (Google Drive copy: https://drive.google.com/file/d/1ly25m_W28pVlVGBMUiU8HabEYDfJN4YE/view)
   This link works after the portfolio site is deployed with `ISAAC-Gideon-CV.pdf` in its public folder.
@@ -25,7 +25,7 @@ Dear [Hiring Manager's Name / Hiring Team],
 
 My name is ISAAC Gideon Nsikan, and I am applying for the [Job Title] role at [Company Name]. I build and ship complete web products with AI, and I want to show you one that is already live.
 
-I built Ice Paw's Hub, a Nigerian online pet marketplace at https://ice-paw-s-hub-pzrd5x.freebuff.site. It holds 341 products from 55 sellers and handles the full buying journey. Customers can search, filter and buy in Naira, pay by bank transfer or online card payment through Paystack, and open their invoice again on any device. The same site also has a staff till and an admin desk. Staff sign in with a passcode, record walk-in sales, take refunds, manage stock, add or remove products, and see online orders.
+I built Ice Paw's Hub, a Nigerian online pet marketplace at https://icepawshub.com. It holds 341 products from 55 sellers and handles the full buying journey. Customers can search, filter and buy in Naira, pay by bank transfer or online card payment through Paystack, and open their invoice again on any device. The same site also has a staff till and an admin desk. Staff sign in with a passcode, record walk-in sales, take refunds, manage stock, add or remove products, and see online orders.
 
 The site is built with React, TypeScript, Hono, Cloudflare Workers and a D1 database. Stock is tracked on the server. A sale or an online order takes all its stock in one atomic operation, so two live orders cannot both take the last item. A failed sale puts all stock back, and a refund restores stock even if an admin has removed the product. The server checks staff sessions and same-origin requests, verifies Paystack webhook signatures, and keeps staff passcodes out of the browser. Every change passes a type check, 18 automated tests and a production build before it goes live.
 
@@ -34,7 +34,7 @@ I use AI as a working tool, not as a shortcut. I write clear briefs with the con
 I believe I can bring the same speed and care to [Company Name]. I would welcome a short call to talk about [Job Title] and how I can help your team. My portfolio, my CV (PDF) and this project are ready to share:
 - CV (PDF): https://ice-paw-s-hub-portfolio-mn2lz2.freebuff.site/ISAAC-Gideon-CV.pdf
 - Portfolio: https://ice-paw-s-hub-portfolio-mn2lz2.freebuff.site
-- Live site: https://ice-paw-s-hub-pzrd5x.freebuff.site
+- Live site: https://icepawshub.com
 
 Thank you for your time.
 
@@ -61,4 +61,4 @@ Kind regards,
 ISAAC Gideon Nsikan · 07088397662, 09065636727 · isaacgideon100@gmail.com
 Portfolio: https://ice-paw-s-hub-portfolio-mn2lz2.freebuff.site
 CV (PDF): https://ice-paw-s-hub-portfolio-mn2lz2.freebuff.site/ISAAC-Gideon-CV.pdf
-Live site: https://ice-paw-s-hub-pzrd5x.freebuff.site
+Live site: https://icepawshub.com

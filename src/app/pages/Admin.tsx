@@ -1,5 +1,5 @@
 import { ArrowUpRight, ExternalLink, LayoutDashboard, LogOut, ReceiptText, ShieldCheck, Store } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { brandStores, departments, sellerBySlug, shops } from '../../data/products'
@@ -55,6 +55,69 @@ export function Admin() {
     }
   }, [])
   const [query, setQuery] = useState('')
+  const [range, setRange] = useState<'all' | '7' | '30'>('all')
+
+  const filteredOrders = useMemo(() => {
+    const cutoff = range === 'all' ? null : Date.now() - Number(range) * 24 * 60 * 60 * 1000
+    return orders.filter((order) => (cutoff === null ? true : Date.parse(order.placedAt) >= cutoff))
+  }, [orders, range])
+
+  const filteredSales = useMemo(() => {
+    const cutoff = range === 'all' ? null : Date.now() - Number(range) * 24 * 60 * 60 * 1000
+    return sales.filter((sale) => (cutoff === null ? true : Date.parse(sale.at) >= cutoff))
+  }, [sales, range])
+
+  const bestSellers = useMemo(() => {
+    const map = new Map<string, { name: string; qty: number; revenue: number }>()
+    for (const order of filteredOrders) {
+      for (const item of order.items) {
+        const prev = map.get(item.slug) ?? { name: item.product.name, qty: 0, revenue: 0 }
+        prev.qty += item.quantity
+        prev.revenue += item.product.price * item.quantity
+        map.set(item.slug, prev)
+      }
+    }
+    for (const sale of filteredSales) {
+      if (sale.refunded) continue
+      for (const line of sale.lines) {
+        const prev = map.get(line.slug) ?? { name: line.name, qty: 0, revenue: 0 }
+        prev.qty += line.quantity
+        prev.revenue += line.price * line.quantity
+        map.set(line.slug, prev)
+      }
+    }
+    return [...map.entries()]
+      .map(([slug, value]) => ({ slug, ...value }))
+      .sort((a, b) => b.qty - a.qty)
+      .slice(0, 5)
+  }, [filteredOrders, filteredSales])
+
+  const peakDays = useMemo(() => {
+    const map = new Map<string, { orders: number; sales: number; revenue: number }>()
+    for (const order of filteredOrders) {
+      const day = (order.placedAt ?? '').slice(0, 10)
+      if (!day) continue
+      const prev = map.get(day) ?? { orders: 0, sales: 0, revenue: 0 }
+      prev.orders += 1
+      prev.revenue += order.total
+      map.set(day, prev)
+    }
+    for (const sale of filteredSales) {
+      if (sale.refunded) continue
+      const day = (sale.at ?? '').slice(0, 10)
+      if (!day) continue
+      const prev = map.get(day) ?? { orders: 0, sales: 0, revenue: 0 }
+      prev.sales += 1
+      prev.revenue += sale.total
+      map.set(day, prev)
+    }
+    return [...map.entries()]
+      .map(([day, value]) => ({ day, ...value }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5)
+  }, [filteredOrders, filteredSales])
+
+  const analyticsRevenue = filteredOrders.reduce((sum, order) => sum + order.total, 0) + filteredSales.filter((sale) => !sale.refunded).reduce((sum, sale) => sum + sale.total, 0)
 
   const needle = query.trim().toLowerCase()
   const catalogue = needle
@@ -137,6 +200,59 @@ export function Admin() {
             </li>
           ))}
         </ul>
+
+        <section className="mt-10 rounded-card border border-line bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+            <div>
+              <h2 className="text-[16px] font-medium">Analytics</h2>
+              <p className="mt-1 text-[12.5px] text-muted">Best sellers, peak days and revenue from online orders and till sales.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[12.5px] text-muted">Revenue: {money(analyticsRevenue)}</span>
+              <select
+                value={range}
+                onChange={(event) => setRange(event.target.value as 'all' | '7' | '30')}
+                className="rounded-[11px] border border-line bg-surface px-3 py-1.5 text-[13px]"
+              >
+                <option value="all">All time</option>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid gap-0 lg:grid-cols-2">
+            <div className="border-b border-line p-5 lg:border-b-0 lg:border-r">
+              <h3 className="text-[13px] font-medium uppercase tracking-wide text-faint">Best sellers</h3>
+              {bestSellers.length === 0 ? (
+                <p className="mt-3 text-[14px] text-muted">No sales in this period yet.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-line">
+                  {bestSellers.map((item) => (
+                    <li key={item.slug} className="flex items-center justify-between py-2 text-[13px]">
+                      <span className="truncate">{item.name}</span>
+                      <span className="tabular-nums text-muted">{item.qty} sold · {money(item.revenue)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="p-5">
+              <h3 className="text-[13px] font-medium uppercase tracking-wide text-faint">Peak days</h3>
+              {peakDays.length === 0 ? (
+                <p className="mt-3 text-[14px] text-muted">No sales in this period yet.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-line">
+                  {peakDays.map((day) => (
+                    <li key={day.day} className="flex items-center justify-between py-2 text-[13px]">
+                      <span className="tabular-nums">{new Date(day.day).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                      <span className="tabular-nums text-muted">{day.orders} orders · {day.sales} till · {money(day.revenue)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </section>
 
         {lowStock.length > 0 && (
           <section className="mt-10 rounded-card border border-line bg-surface">

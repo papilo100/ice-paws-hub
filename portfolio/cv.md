@@ -4,7 +4,7 @@
 
 isaacgideon100@gmail.com · 07088397662 · 09065636727
 Portfolio: https://ice-paw-s-hub-portfolio-mn2lz2.freebuff.site
-Live project: https://ice-paw-s-hub-pzrd5x.freebuff.site
+Live project: https://icepawshub.com
 
 ## Summary
 
@@ -56,5 +56,5 @@ Lagos, Nigeria · 2025 – present
 ## Links
 
 - Portfolio: https://ice-paw-s-hub-portfolio-mn2lz2.freebuff.site
-- Live site: https://ice-paw-s-hub-pzrd5x.freebuff.site
+- Live site: https://icepawshub.com
 - Email: isaacgideon100@gmail.com

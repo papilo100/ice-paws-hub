@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router'
 import { isCannedFood, lineTotal, maxQuantity, pieceNoun, piecePrice } from '../../data/products'
 import { FREE_SHIPPING_AT, orderShipping } from '../../data/shipping'
 import { money, useCart } from '../lib/cart'
+import { whatsappOrderUrl } from '../lib/whatsapp'
 import { Button } from './ui'
 
 export function CartDrawer() {
@@ -160,6 +161,16 @@ export function CartDrawer() {
                   >
                     Checkout
                   </Button>
+                  {whatsappOrderUrl(cart.items, cart.subtotal) && (
+                    <a
+                      href={whatsappOrderUrl(cart.items, cart.subtotal)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-[11px] border border-line-strong text-[14px] transition-colors hover:border-fg"
+                    >
+                      Order on WhatsApp
+                    </a>
+                  )}
                 </footer>
               </>
             )}
