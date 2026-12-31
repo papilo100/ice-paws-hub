@@ -3,7 +3,7 @@ import { ArrowRight, PackageCheck, RefreshCcw, Truck } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router'
 
-import { brandNames, brandStores, categories, departments, homeFrames, shops } from '../../data/products'
+import { brandNames, categories, departments, homeFrames } from '../../data/products'
 import { useCatalogue } from '../lib/catalogue'
 import { money } from '../lib/cart'
 import { FREE_SHIPPING_AT } from '../../data/shipping'
@@ -34,7 +34,7 @@ export function Home() {
           <div className="grid items-end gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
             <div className="pb-4">
               <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="text-[14px] text-muted">
-                {shops.length} shops, {brandStores.length} brands, one basket
+                Ice Paw's Hub · Gbada, Lagos
               </motion.p>
               <h1 className="font-display mt-4 text-[32px] leading-[1.02] sm:text-[54px] md:text-[68px] lg:text-[86px]">
                 {['Everything for', 'the animals you love'].map((line, i) => (
@@ -52,11 +52,11 @@ export function Home() {
                 ))}
               </h1>
               <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.45, ease }} className="mt-6 max-w-md text-[17px] leading-relaxed text-muted">
-                Food, litter, shampoo, toys and the big brands you already trust. Order from as many shops as you like and we pack it into one parcel for your door.
+                Food, litter, shampoo, toys and the big brands you already trust. One parcel, delivered to your door.
               </motion.p>
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.55, ease }} className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink to="/shop" size="lg" className="w-full sm:w-auto">
-                  Shop the marketplace
+                  Shop the store
                   <ArrowRight />
                 </ButtonLink>
                 <ButtonLink to="/shop?department=food" size="lg" variant="secondary" className="w-full sm:w-auto">
@@ -193,30 +193,13 @@ export function Home() {
               <img src="/images/lookbook.jpg" alt="A border collie resting on a woven rug beside a stoneware water bowl in a sunlit room" className="size-full object-cover" loading="lazy" />
             </Reveal>
             <Reveal delay={0.1} className="lg:pr-8">
-              <p className="text-[14px] text-muted">The marketplace</p>
-              <h2 className="font-display mt-3 text-balance text-[28px] leading-[1.05] sm:text-[42px] lg:text-[52px]">Small shops and big brands, one basket, and a person who checks every order</h2>
+              <p className="text-[14px] text-muted">Our store</p>
+              <h2 className="font-display mt-3 text-balance text-[28px] leading-[1.05] sm:text-[42px] lg:text-[52px]">One store, many brands, one parcel</h2>
               <p className="mt-5 text-pretty text-[16px] leading-relaxed text-muted">
-                Each shop runs its own small operation and ships to us. We check what arrives, pack it together and send it on — so a sack of kibble, a bag of litter and a hand-sewn bed turn up in the same box.
+                We source from trusted brands and pack everything into one parcel for your door — so a sack of kibble, a bag of litter and a new bed turn up in the same box.
               </p>
-              <div className="mt-7 flex flex-col gap-2">
-                {shops.slice(0, 3).map((s) => (
-                  <Link
-                    key={s.slug}
-                    to={`/shop?seller=${s.slug}`}
-                    className="group flex items-center justify-between gap-4 rounded-[14px] border border-line bg-surface/70 px-4 py-3 transition-colors hover:border-fg"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-medium">{s.name}</span>
-                      <span className="mt-0.5 block truncate text-[13px] text-muted">
-                        {s.city} · {s.rating} ★ · since {s.since}
-                      </span>
-                    </span>
-                    <ArrowRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                ))}
-              </div>
               <ButtonLink to="/marketplace" variant="secondary" className="mt-7">
-                Browse every shop and brand
+                Browse all brands
               </ButtonLink>
             </Reveal>
           </div>

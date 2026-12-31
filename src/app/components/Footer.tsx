@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
-import { brandStores, shops } from '../../data/products'
+
 import { storeLocation } from '../../data/shipping'
 import { Container, inputClass, Reveal } from './ui'
 import { Logo } from './Nav'
@@ -11,7 +11,7 @@ import { SocialLinks } from './SocialLinks'
 
 const columns = [
   { title: 'Shop', links: [['Everything', '/shop'], ['Food & feed', '/shop?department=food'], ['Treats', '/shop?department=treats'], ['Toiletries', '/shop?department=toiletries'], ['Toys', '/shop?department=toys'], ['Accessories', '/shop?department=accessories'], ['Health & care', '/shop?department=health'], ['Habitats', '/shop?department=habitats']] },
-  { title: 'Marketplace', links: [['Brand stores', '/marketplace#brands'], ['Independent shops', '/marketplace'], ['Sell with us', '/about'], ['Shipping', '/about']] },
+  { title: 'Brands', links: [['Brand stores', '/marketplace#brands'], ['Sell with us', '/about'], ['Shipping', '/about']] },
   { title: 'Help', links: [['Boarding & grooming', '/services'], ['Order help', '/about'], ['Returns', '/about'], ['Care guides', '/about'], ['Contact', '/about']] },
 ]
 
@@ -35,7 +35,7 @@ export function Footer() {
       <Container className="py-12 sm:py-16">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr]">
           <div className="max-w-md">
-            <h2 className="font-display text-[27px] leading-[1.08] sm:text-[36px]">New arrivals from the shops, once a month</h2>
+            <h2 className="font-display text-[27px] leading-[1.08] sm:text-[36px]">New arrivals from our store, once a month</h2>
             <p className="mt-3 text-[15px] text-muted">Beds, bowls and the odd treat. This demo does not save addresses or send email.</p>
             <AnimatePresence mode="wait" initial={false}>
               {state === 'done' ? (
@@ -89,7 +89,7 @@ export function Footer() {
         <div className="mt-16 flex flex-col-reverse items-start justify-between gap-4 border-t border-line pt-6 sm:flex-row sm:items-center">
           <div>
             <p className="text-[13px] text-faint">
-              © {new Date().getFullYear()} Ice Paw’s Hub. Pet supplies from {shops.length} shops and {brandStores.length} brands.
+              © {new Date().getFullYear()} Ice Paw’s Hub. Pet supplies from trusted brands.
             </p>
             <p className="mt-1 text-[13px] text-faint">
               {storeLocation.address}, {storeLocation.city}, {storeLocation.country}

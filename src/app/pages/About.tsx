@@ -1,7 +1,7 @@
 import { animate, useInView, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 
-import { shops } from '../../data/products'
+
 import { states, FREE_SHIPPING_AT, storeLocation } from '../../data/shipping'
 import { SocialOrderNote } from '../components/SocialLinks'
 import { ButtonLink, Container, Reveal } from '../components/ui'
@@ -11,7 +11,7 @@ export function About() {
   return (
     <Container className="pt-10 sm:pt-16">
       <div className="max-w-3xl">
-        <p className="text-[14px] text-muted">The marketplace</p>
+        <p className="text-[14px] text-muted">Our store</p>
         <h1 className="font-display mt-3 text-balance text-[34px] leading-[1.02] sm:text-[52px] lg:text-[68px]">A corner shop for every animal in the house</h1>
       </div>
       <Reveal className="image-frame mt-12 aspect-[16/9] rounded-[32px]">
@@ -23,16 +23,16 @@ export function About() {
         </Reveal>
         <Reveal delay={0.1} className="flex flex-col gap-5 text-[17px] leading-relaxed text-muted">
           <p>
-            Ice Paw’s Hub is a marketplace rather than a warehouse. Eight independent pet shops sell through this site, each of them run by people who keep the animals they sell for. We found them the way anyone does: by asking around at the vet, the park and the pet shop on the corner.
+            Ice Paw’s Hub is a single pet store in Gbada, Lagos. We stock trusted brands and pack every order into one parcel for your door.
           </p>
           <p>
-            When you order from several shops, they send their parcels to us. We open them, check that the bed is the bed and the hay is this season&rsquo;s hay, and pack everything into one delivery. That is why free shipping starts at a single threshold instead of five.
+            We check every item before it goes out, and pack everything into one delivery. That is why free shipping starts at a single threshold.
           </p>
           <p>
             Orders are packed by two people in our own unit, with a note in every box if you ask for one. If something is wrong, write to us and a person — not a form — will answer.
           </p>
           <ButtonLink to="/marketplace" className="mt-2 self-start">
-            Meet the shops
+            Browse all brands
           </ButtonLink>
         </Reveal>
       </div>
@@ -64,7 +64,7 @@ export function About() {
 
       <dl className="mt-20 grid gap-8 border-t border-line pt-10 sm:grid-cols-3">
         {[
-          { label: 'Shops', value: shops.length },
+          { label: 'Store', value: 1 },
           { label: 'Parcels packed', value: 0 },
           { label: 'Repeat customers', value: 0, suffix: '%' },
         ].map((stat) => (

@@ -3,7 +3,7 @@ import { Menu, Search, ShoppingBag, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 
-import { brandStores, shops } from '../../data/products'
+
 import { FREE_SHIPPING_AT } from '../../data/shipping'
 import { money, useCart } from '../lib/cart'
 import { cx } from '../lib/cx'
@@ -15,7 +15,7 @@ const links = [
   { to: '/shop?category=cats', label: 'Cats' },
   { to: '/shop?department=food', label: 'Food' },
   { to: '/services', label: 'Boarding & grooming' },
-  { to: '/marketplace', label: 'Brands & shops' },
+  { to: '/marketplace', label: 'Brands' },
   { to: '/about', label: 'About' },
 ]
 
@@ -51,7 +51,7 @@ export function Nav() {
   return (
     <>
       <div className="flex items-center justify-center bg-fg px-4 py-2 text-center text-[11.5px] leading-snug text-bg sm:h-9 sm:py-0 sm:text-[12.5px] sm:leading-normal">
-        Free shipping on {money(FREE_SHIPPING_AT)}+ · {shops.length} shops, {brandStores.length} brands, one parcel
+        Free shipping on {money(FREE_SHIPPING_AT)}+ · Gbada, Lagos
       </div>
       <header className={cx('sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300', scrolled ? 'border-b border-line bg-bg/85 backdrop-blur-xl' : 'bg-bg')}>
         <div className="mx-auto grid h-16 max-w-[1280px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
