@@ -14,7 +14,11 @@ export interface Destination {
   phone: string
 }
 
+export type OrderStatus = 'pending' | 'paid' | 'packed' | 'shipped' | 'delivered' | 'cancelled'
+
 export interface OrderSummary {
+  status?: OrderStatus
+  statusUpdatedAt?: string
   reference: string
   email: string
   items: { slug: string; option?: string; quantity: number; product: Product }[]

@@ -2,7 +2,7 @@
 // and the till can read them from any device. Local dev and tests use the
 // in-memory store below.
 
-import type { OrderSummary } from '../data/orders'
+import type { OrderStatus, OrderSummary } from '../data/orders'
 
 /** Looks up an order by reference and checks the email matches. Returns null when not found or the email is wrong. */
 export async function findOrder(orders: OrdersRepo, reference: string, email: string): Promise<OrderSummary | null> {
@@ -15,6 +15,7 @@ export interface OrdersRepo {
   create(order: OrderSummary): Promise<void>
   get(reference: string): Promise<OrderSummary | null>
   list(limit: number): Promise<OrderSummary[]>
+  updateStatus(reference: string, status: OrderStatus): Promise<OrderSummary | null>
 }
 
 const schema = [
@@ -76,6 +77,21 @@ export function d1Orders(db: D1Database): OrdersRepo {
       }
       return orders
     },
+    async updateStatus(reference, status) {
+      await ensureSchema(db)
+      const row = await db.prepare('SELECT data FROM orders WHERE reference = ?').bind(reference).first<{ data: string }>()
+      if (!row?.data) return null
+      let order: OrderSummary
+      try {
+        order = JSON.parse(row.data) as OrderSummary
+      } catch {
+        return null
+      }
+      order.status = status
+      order.statusUpdatedAt = new Date().toISOString()
+      await db.prepare('UPDATE orders SET data = ? WHERE reference = ?').bind(JSON.stringify(order), reference).run()
+      return order
+    },
   }
 }
 
@@ -96,6 +112,14 @@ export function createMemoryOrders(): OrdersRepo {
         .sort((a, b) => (b.placedAt ?? '').localeCompare(a.placedAt ?? ''))
         .slice(0, cap)
         .map((order) => ({ ...order, items: order.items.map((item) => ({ ...item, product: { ...item.product } })) }))
+    },
+    async updateStatus(reference, status) {
+      const record = records.get(reference)
+      if (!record) return null
+      record.status = status
+      record.statusUpdatedAt = new Date().toISOString()
+      records.set(reference, { ...record })
+      return { ...record, items: record.items.map((item) => ({ ...item, product: { ...item.product } })) }
     },
   }
 }

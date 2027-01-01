@@ -4,7 +4,7 @@
 // and tests keep working with no extra setup. A failed send never fails the
 // request that triggered it.
 
-import type { OrderSummary } from '../data/orders'
+import type { OrderStatus, OrderSummary } from '../data/orders'
 import type { Enquiry } from './enquiries'
 import type { AbandonedBag } from './abandoned'
 
@@ -111,6 +111,19 @@ export async function notifyOrderPlaced(order: OrderSummary, env: unknown): Prom
     tasks.push(sendWhatsApp(typed, phone, staffText))
   }
 
+  await Promise.allSettled(tasks)
+}
+
+export async function notifyOrderStatusChanged(order: OrderSummary, status: OrderStatus, env: unknown): Promise<void> {
+  const typed = env as NotifyEnv | undefined
+  const tasks: Promise<void>[] = []
+  const label = status.charAt(0).toUpperCase() + status.slice(1)
+  const subject = `Your order ${order.reference} is now ${status}`
+  const html = `<p>Hi ${escapeHtml(order.destination.name)},</p>
+<p>Your order <strong>${escapeHtml(order.reference)}</strong> is now <strong>${escapeHtml(label)}</strong>.</p>
+<ul>${orderItemsHtml(order)}</ul>
+<p>Reference: ${escapeHtml(order.reference)}<br/>Tracking: ${escapeHtml(order.tracking)}</p>`
+  if (order.email) tasks.push(sendEmail(typed, order.email, subject, html))
   await Promise.allSettled(tasks)
 }
 

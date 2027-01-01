@@ -15,7 +15,7 @@ import { d1Orders, findOrder, type OrdersRepo } from './orders'
 import { d1AbandonedBags, type AbandonedBagsRepo, type AbandonedBag, type AbandonedBagItem } from './abandoned'
 import { d1Sales, type SalesRepo, type SaleRecord } from './sales'
 import { d1Payments, initializePayment, validWebhookSignature, verifyPayment, type PaymentRecord, type PaymentsRepo } from './payments'
-import { notifyEnquiryReceived, notifyOrderPlaced } from './notifications'
+import { notifyEnquiryReceived, notifyOrderPlaced, notifyOrderStatusChanged } from './notifications'
 import type { OrderSummary } from '../data/orders'
 
 // The Worker in front of the marketplace. The base catalogue ships with the app
@@ -230,6 +230,8 @@ app.post('/api/orders', async (c) => {
   const reference = orderReference()
 
   const storedOrder: OrderSummary = {
+    status: 'pending',
+    statusUpdatedAt: now.toISOString(),
     reference,
     email,
     items: storedItems,
@@ -377,6 +379,15 @@ app.get('/api/payments/verify', async (c) => {
   try {
     if (paidHere) {
       await payments.setStatus(record.reference, 'paid', Date.now())
+      const orders = ordersRepo(c.env)
+      if (orders) {
+        try {
+          const updated = await orders.updateStatus(record.reference, 'paid')
+          if (updated) await notifyOrderStatusChanged(updated, 'paid', c.env)
+        } catch {
+          // Best effort: a failed status update must not fail the payment check.
+        }
+      }
       return c.json({ status: 'paid' }, 200, { 'cache-control': 'no-store' })
     }
     if (checked.state === 'failed') {
@@ -415,6 +426,15 @@ app.post('/api/payments/webhook', async (c) => {
     const record = await payments.findByGatewayRef(gatewayRef)
     if (record && record.status !== 'paid' && amount === record.amount) {
       await payments.setStatus(record.reference, 'paid', Date.now())
+      const orders = ordersRepo(c.env)
+      if (orders) {
+        try {
+          const updated = await orders.updateStatus(record.reference, 'paid')
+          if (updated) await notifyOrderStatusChanged(updated, 'paid', c.env)
+        } catch {
+          // Best effort.
+        }
+      }
     }
   } catch {
     return c.json({ error: 'Payments are not available right now.' }, 503)
@@ -817,6 +837,36 @@ app.get('/api/orders', async (c) => {
     return c.json({ orders: enriched }, 200, { 'cache-control': 'no-store' })
   } catch {
     return c.json({ error: 'Orders are not available right now.' }, 503, { 'cache-control': 'no-store' })
+  }
+})
+
+// Staff-only: advance an online order through its status lifecycle. Each change
+// sends a status email to the customer. Best-effort: a failed email never fails
+// the request.
+app.post('/api/orders/:reference/status', async (c) => {
+  if (!sameOrigin(c)) return c.json({ error: 'Blocked.' }, 403, { 'cache-control': 'no-store' })
+  const user = await readSession(c)
+  if (!user) return c.json({ error: 'Sign in first.' }, 401, { 'cache-control': 'no-store' })
+  const reference = c.req.param('reference').trim()
+  if (!reference) return c.json({ error: 'Choose the order to update.' }, 400, { 'cache-control': 'no-store' })
+  let body: { status?: unknown } | null = null
+  try {
+    body = await c.req.json()
+  } catch {
+    body = null
+  }
+  const status = typeof body?.status === 'string' ? body.status.trim().toLowerCase() : ''
+  const allowed = ['pending', 'paid', 'packed', 'shipped', 'delivered', 'cancelled']
+  if (!allowed.includes(status)) return c.json({ error: 'That status is not recognised.' }, 400, { 'cache-control': 'no-store' })
+  const orders = ordersRepo(c.env)
+  if (!orders) return c.json({ error: 'Orders are not available right now.' }, 503, { 'cache-control': 'no-store' })
+  try {
+    const updated = await orders.updateStatus(reference, status as any)
+    if (!updated) return c.json({ error: 'We could not find that order.' }, 404, { 'cache-control': 'no-store' })
+    await notifyOrderStatusChanged(updated, status as any, c.env)
+    return c.json({ order: updated }, 200, { 'cache-control': 'no-store' })
+  } catch {
+    return c.json({ error: 'The order could not be updated. Try again.' }, 503, { 'cache-control': 'no-store' })
   }
 })
 

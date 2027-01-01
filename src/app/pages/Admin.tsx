@@ -289,6 +289,7 @@ export function Admin() {
                       <th className="px-2 py-3 font-medium">Customer</th>
                       <th className="px-2 py-3 font-medium">Method</th>
                       <th className="px-2 py-3 font-medium">Paid</th>
+                      <th className="px-2 py-3 font-medium">Status</th>
                       <th className="px-5 py-3 text-right font-medium">Total</th>
                     </tr>
                   </thead>
@@ -305,6 +306,34 @@ export function Admin() {
                         <td className="max-w-[140px] truncate px-2 py-3">{order.destination?.name ?? order.email}</td>
                         <td className="px-2 py-3 capitalize">{order.fulfilment === 'pickup' ? 'collection' : order.method ?? 'delivery'}</td>
                         <td className="px-2 py-3 capitalize">{order.payment === 'transfer' ? 'transfer' : 'online'}</td>
+                        <td className="px-2 py-3">
+                          <select
+                            className="rounded-[8px] border border-line bg-surface px-2 py-1 text-[12px]"
+                            value={order.status ?? 'pending'}
+                            onChange={async (e) => {
+                              const status = e.target.value
+                              try {
+                                const response = await fetch(`/api/orders/${encodeURIComponent(order.reference)}/status`, {
+                                  method: 'POST',
+                                  headers: { 'content-type': 'application/json' },
+                                  body: JSON.stringify({ status }),
+                                })
+                                if (response.ok) {
+                                  setOrders((prev) => prev.map((o) => (o.reference === order.reference ? { ...o, status: status as OrderSummary['status'] } : o)))
+                                }
+                              } catch {
+                                // Best effort.
+                              }
+                            }}
+                          >
+                            <option value="pending">pending</option>
+                            <option value="paid">paid</option>
+                            <option value="packed">packed</option>
+                            <option value="shipped">shipped</option>
+                            <option value="delivered">delivered</option>
+                            <option value="cancelled">cancelled</option>
+                          </select>
+                        </td>
                         <td className="px-5 py-3 text-right tabular-nums">{money(order.total)}</td>
                       </tr>
                     ))}

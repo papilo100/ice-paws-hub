@@ -530,6 +530,8 @@ export function OrderConfirmed() {
   }
 
   const collecting = order?.fulfilment === 'pickup'
+  const statusRank: Record<string, number> = { pending: 0, paid: 1, packed: 2, shipped: 3, delivered: 3, cancelled: 0 }
+  const currentStep = statusRank[String(order?.status ?? 'pending')] ?? 0
   const steps = collecting
     ? [
         { label: 'Order received', note: 'A pet care specialist is reviewing it.' },
@@ -648,18 +650,25 @@ export function OrderConfirmed() {
             </div>
 
             <div className="mt-8 rounded-card border border-line bg-surface p-6">
-              <h2 className="text-[16px] font-medium">What happens next</h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-[16px] font-medium">What happens next</h2>
+                {order && (
+                  <span className="rounded-full bg-surface-2 px-3 py-1 text-[12px] font-medium capitalize text-fg">
+                    {String(order.status ?? 'pending')}
+                  </span>
+                )}
+              </div>
               <ol className="mt-5 flex flex-col gap-5">
                 {steps.map((step, i) => (
                   <li key={step.label} className="flex gap-4">
                     <span className="relative flex flex-col items-center">
-                      <span className={cx('round grid size-6 shrink-0 place-items-center rounded-full border text-[11px] font-semibold', i === 0 ? 'border-fg bg-fg text-bg' : 'border-line-strong text-faint')}>
-                        {i === 0 ? <Check className="size-3" /> : i + 1}
+                      <span className={cx('round grid size-6 shrink-0 place-items-center rounded-full border text-[11px] font-semibold', i <= currentStep ? 'border-fg bg-fg text-bg' : 'border-line-strong text-faint')}>
+                        {i <= currentStep ? <Check className="size-3" /> : i + 1}
                       </span>
                       {i < steps.length - 1 && <span className="mt-1 w-px flex-1 bg-line" />}
                     </span>
                     <span className="pb-1">
-                      <span className={cx('block text-[14.5px] font-medium', i === 0 ? 'text-fg' : 'text-muted')}>{step.label}</span>
+                      <span className={cx('block text-[14.5px] font-medium', i <= currentStep ? 'text-fg' : 'text-muted')}>{step.label}</span>
                       <span className="mt-0.5 block text-[13.5px] leading-relaxed text-muted">{step.note}</span>
                     </span>
                   </li>
