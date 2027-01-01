@@ -8,7 +8,6 @@ import {
   bankDetails,
   deliveryMethods,
   deliveryZones,
-  FREE_SHIPPING_AT,
   orderShipping,
   paymentMethods,
   pickupPoints,
@@ -312,7 +311,7 @@ export function Checkout() {
                   <select required className={inputClass} value={zone} onChange={(e) => setZone(e.target.value)}>
                     {deliveryZones.map((z) => (
                       <option key={z.key} value={z.key}>
-                        {z.label} — {z.home ? 'Free over ' + money(FREE_SHIPPING_AT) + ', else ' + money(z.fee) : money(z.fee)}
+                        {z.label} — {money(z.fee)}
                       </option>
                     ))}
                   </select>
@@ -326,7 +325,7 @@ export function Checkout() {
                 })}
               </div>
               <p className="mt-3 text-[13px] text-faint">
-Standard shipping is free in Gbada on orders of {money(FREE_SHIPPING_AT)} or more. Express adds a surcharge.
+Express delivery adds a surcharge on top of the zone fee.
               </p>
             </section>
           )}

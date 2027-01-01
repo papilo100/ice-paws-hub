@@ -96,7 +96,7 @@ test('oversized requests and unknown API routes never fall through to HTML', asy
   expect((await readJson(missing)).error).toBeString()
 })
 
-test('a complete order returns a reference, tracking and free standard shipping over the threshold', async () => {
+test('a complete order returns a reference, tracking and standard shipping', async () => {
   const response = await post(order())
   expect(response.status).toBe(200)
   const body = await readJson(response)
@@ -105,8 +105,8 @@ test('a complete order returns a reference, tracking and free standard shipping 
   expect(body.carrier).toBe('Ice Paw’s Hub Courier')
   expect(Date.parse(body.eta)).toBeGreaterThan(Date.now())
   expect(body.subtotal).toBe(89000)
-  expect(body.shipping).toBe(0)
-  expect(body.total).toBe(89000)
+  expect(body.shipping).toBe(6950)
+  expect(body.total).toBe(95950)
 })
 
 test('brand-store products are priced from the catalogue and pay standard shipping under the threshold', async () => {
@@ -126,7 +126,7 @@ test('express delivery is priced on the server and the total follows the catalog
   expect(body.total).toBe(38950)
 })
 
-test('standard delivery is free at exactly the threshold and express never is', async () => {
+test('standard delivery is charged and express adds a surcharge', async () => {
   const items = [
     { id: 'clumping-litter', quantity: 1 },
     { id: 'timothy-hay', quantity: 1 },
@@ -135,8 +135,8 @@ test('standard delivery is free at exactly the threshold and express never is', 
   ]
   const standard = await readJson(await post(order({ items })))
   expect(standard.subtotal).toBe(75000)
-  expect(standard.shipping).toBe(0)
-  expect(standard.total).toBe(75000)
+  expect(standard.shipping).toBe(6950)
+  expect(standard.total).toBe(81950)
 
   const express = await readJson(await post(order({ items, method: 'express' })))
   expect(express.shipping).toBe(14950)
@@ -176,7 +176,7 @@ test('the payment method is validated and older clients still get an order', asy
   const legacy = await readJson(await post(order({ fulfilment: undefined, payment: undefined })))
   expect(legacy.fulfilment).toBe('delivery')
   expect(legacy.payment).toBe('transfer')
-  expect(legacy.shipping).toBe(0)
+  expect(legacy.shipping).toBe(6950)
 
   // Online payment stays off until the Paystack key is set on the server.
   const offline = await post(order({ payment: 'card' }))
@@ -196,7 +196,7 @@ test('online payment starts a Paystack checkout in Naira and is confirmed only b
       return Response.json({ status: true, data: { authorization_url: 'https://checkout.paystack.com/abc123' } })
     }
     if (url.startsWith('https://api.paystack.co/transaction/verify/')) {
-      return Response.json({ status: true, data: { status: 'success', amount: 8900000, currency: 'NGN' } })
+      return Response.json({ status: true, data: { status: 'success', amount: 9595000, currency: 'NGN' } })
     }
     return new Response('not found', { status: 404 })
   }) as typeof fetch
@@ -212,7 +212,7 @@ test('online payment starts a Paystack checkout in Naira and is confirmed only b
     expect(response.status).toBe(200)
     const body = await readJson(response)
     expect(body.payment).toBe('card')
-    expect(body.total).toBe(89000)
+    expect(body.total).toBe(95950)
     expect(body.authorizationUrl).toBe('https://checkout.paystack.com/abc123')
     expect(body.reference).toStartWith('PP-')
 
@@ -221,7 +221,7 @@ test('online payment starts a Paystack checkout in Naira and is confirmed only b
     const sent = JSON.parse(String(calls[0].init?.body))
     expect(sent).toMatchObject({
       email: 'sam@example.com',
-      amount: 8900000,
+      amount: 9595000,
       currency: 'NGN',
       reference: body.reference,
       callback_url: `https://example.test/order/${body.reference}`,
@@ -240,7 +240,7 @@ test('online payment starts a Paystack checkout in Naira and is confirmed only b
 
     // A second order is confirmed by the signed Paystack webhook.
     const second = await readJson(await place(order({ payment: 'card' })))
-    const raw = JSON.stringify({ event: 'charge.success', data: { reference: second.reference, amount: 8900000, currency: 'NGN', status: 'success' } })
+    const raw = JSON.stringify({ event: 'charge.success', data: { reference: second.reference, amount: 9595000, currency: 'NGN', status: 'success' } })
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('sk_test_example'), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign'])
     const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)))
     const signature = Array.from(mac, (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -451,7 +451,7 @@ test('a placed order is saved on the server and can be read back by reference', 
   const got = await readJson(fetched)
   expect(got.reference).toBe(placed.reference)
   expect(got.email).toBe('sam@example.com')
-  expect(got.total).toBe(89000)
+  expect(got.total).toBe(95950)
   expect(got.fulfilment).toBe('delivery')
 
   const wrongEmail = await app.request(`https://example.test/api/orders/${placed.reference}?email=other%40example.com`, undefined, env)

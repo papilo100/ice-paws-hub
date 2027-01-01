@@ -37,10 +37,9 @@ export const deliveryMethods: { key: DeliveryMethod; label: string; blurb: strin
   { key: 'express', label: 'Express', blurb: '1 to 2 business days', price: 14950, days: 2 },
 ]
 
-export const shippingCost = (subtotal: number, method: DeliveryMethod, zoneKey?: string) => {
+export const shippingCost = (_subtotal: number, method: DeliveryMethod, zoneKey?: string) => {
   const zone = deliveryZoneByKey(zoneKey ?? 'gbada')
   if (method === 'standard') {
-    if (zone.home && subtotal >= FREE_SHIPPING_AT) return 0
     return zone.fee
   }
   return zone.fee + EXPRESS_SURCHARGE

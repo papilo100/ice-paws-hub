@@ -2,10 +2,9 @@ import { animate, useInView, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 
 
-import { states, FREE_SHIPPING_AT, storeLocation } from '../../data/shipping'
+import { states, storeLocation } from '../../data/shipping'
 import { SocialOrderNote } from '../components/SocialLinks'
 import { ButtonLink, Container, Reveal } from '../components/ui'
-import { money } from '../lib/cart'
 
 export function About() {
   return (
@@ -51,7 +50,7 @@ export function About() {
           <h2 className="font-display text-[26px] leading-[1.1] sm:text-[34px] lg:text-[36px]">Shipping and returns</h2>
           <ul className="mt-4 flex flex-col gap-3 text-[15px] leading-relaxed text-muted">
             <li>
-              Standard delivery is 3 to 5 business days and free on orders of {money(FREE_SHIPPING_AT)} or more. Express is 1 to 2 days for {money(14950)}.
+              Standard delivery is 3 to 5 business days. Express is 1 to 2 days and adds a surcharge.
             </li>
             <li>We deliver to {states.length} states in {storeLocation.country}. Duties are not charged at checkout in this demo.</li>
             <li>Returns are accepted within 3 days, and the product must be intact.</li>
