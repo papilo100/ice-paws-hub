@@ -1,8 +1,6 @@
 // Delivery rules shared by the checkout form and the Worker that accepts the
 // order, so the price shown is the price charged.
 
-export const FREE_SHIPPING_AT = 75000
-
 // Delivery zones within Lagos. The fee is the standard delivery charge for that
 // zone. Express adds a surcharge on top. Free shipping applies to standard
 // deliveries in the home zone (Gbada) only.
@@ -32,12 +30,12 @@ export const storeLocation = {
 
 export type DeliveryMethod = 'standard' | 'express'
 
-export const deliveryMethods: { key: DeliveryMethod; label: string; blurb: string; price: number; days: number }[] = [
-  { key: 'standard', label: 'Standard', blurb: '3 to 5 business days', price: 6950, days: 5 },
-  { key: 'express', label: 'Express', blurb: '1 to 2 business days', price: 14950, days: 2 },
+export const deliveryMethods: { key: DeliveryMethod; label: string; blurb: string; days: number }[] = [
+  { key: 'standard', label: 'Standard', blurb: '3 to 5 business days', days: 5 },
+  { key: 'express', label: 'Express', blurb: '1 to 2 business days', days: 2 },
 ]
 
-export const shippingCost = (_subtotal: number, method: DeliveryMethod, zoneKey?: string) => {
+export const shippingCost = (method: DeliveryMethod, zoneKey?: string) => {
   const zone = deliveryZoneByKey(zoneKey ?? 'gbada')
   if (method === 'standard') {
     return zone.fee
@@ -48,8 +46,8 @@ export const shippingCost = (_subtotal: number, method: DeliveryMethod, zoneKey?
 export type Fulfilment = 'delivery' | 'pickup'
 
 // Collecting is free: nothing is packed into a courier parcel.
-export const orderShipping = (subtotal: number, fulfilment: Fulfilment, method: DeliveryMethod, zoneKey?: string) =>
-  fulfilment === 'pickup' ? 0 : shippingCost(subtotal, method, zoneKey)
+export const orderShipping = (fulfilment: Fulfilment, method: DeliveryMethod, zoneKey?: string) =>
+  fulfilment === 'pickup' ? 0 : shippingCost(method, zoneKey)
 
 export interface PickupPoint {
   key: string

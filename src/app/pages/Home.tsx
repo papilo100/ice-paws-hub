@@ -6,7 +6,6 @@ import { Link } from 'react-router'
 import { brandNames, categories, departments, homeFrames } from '../../data/products'
 import { useCatalogue } from '../lib/catalogue'
 import { money } from '../lib/cart'
-import { FREE_SHIPPING_AT } from '../../data/shipping'
 import { ProductCard } from '../components/ProductCard'
 import { SearchBar } from '../components/SearchBar'
 import { Shelf } from '../components/Shelf'
@@ -306,8 +305,8 @@ export function Home() {
         <Container>
           <ul className="grid gap-4 border-y border-line py-10 sm:grid-cols-3">
             {[
-              { icon: Truck, title: `Free shipping on ${money(FREE_SHIPPING_AT)}+`, body: 'One parcel, even when it comes from several shops.' },
-              { icon: RefreshCcw, title: '30 day returns', body: 'Unopened food aside, send it back and we refund it.' },
+              { icon: Truck, title: 'Delivery across Lagos', body: 'One parcel to your door, zone fee shown at checkout.' },
+              { icon: RefreshCcw, title: '3 day returns', body: 'Product must be intact.' },
               { icon: PackageCheck, title: 'Checked by hand', body: 'Every order is packed and inspected before it leaves.' },
             ].map(({ icon: Icon, title, body }, i) => (
               <Reveal key={title} delay={i * 0.08}>

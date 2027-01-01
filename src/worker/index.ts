@@ -229,7 +229,7 @@ app.post('/api/orders', async (c) => {
   }
 
   const goods = Math.round(subtotal * 100) / 100
-  const shipping = orderShipping(goods, fulfilment, method.key, zoneKey)
+  const shipping = orderShipping(fulfilment, method.key, zoneKey)
   const total = Math.round((goods + shipping) * 100) / 100
   const now = new Date()
   const stamp = now.getTime()
@@ -875,33 +875,6 @@ app.post('/api/orders/:reference/status', async (c) => {
     return c.json({ order: updated }, 200, { 'cache-control': 'no-store' })
   } catch {
     return c.json({ error: 'The order could not be updated. Try again.' }, 503, { 'cache-control': 'no-store' })
-  }
-})
-
-// Staff-only: assign a rider and tracking link to an order.
-app.post('/api/orders/:reference/rider', async (c) => {
-  if (!sameOrigin(c)) return c.json({ error: 'Blocked.' }, 403, { 'cache-control': 'no-store' })
-  const user = await readSession(c)
-  if (!user) return c.json({ error: 'Sign in first.' }, 401, { 'cache-control': 'no-store' })
-  const reference = c.req.param('reference').trim()
-  let body: { name?: unknown; phone?: unknown; trackingUrl?: unknown } | null = null
-  try {
-    body = await c.req.json()
-  } catch {
-    body = null
-  }
-  const name = typeof body?.name === 'string' ? body.name.trim() : ''
-  const phone = typeof body?.phone === 'string' ? body.phone.trim() : ''
-  const trackingUrl = typeof body?.trackingUrl === 'string' ? body.trackingUrl.trim() : ''
-  if (!name) return c.json({ error: 'Add the rider name.' }, 400, { 'cache-control': 'no-store' })
-  const orders = ordersRepo(c.env)
-  if (!orders) return c.json({ error: 'Orders are not available right now.' }, 503, { 'cache-control': 'no-store' })
-  try {
-    const updated = await orders.updateRider(reference, { name, phone, trackingUrl })
-    if (!updated) return c.json({ error: 'We could not find that order.' }, 404, { 'cache-control': 'no-store' })
-    return c.json({ order: updated }, 200, { 'cache-control': 'no-store' })
-  } catch {
-    return c.json({ error: 'The rider could not be saved. Try again.' }, 503, { 'cache-control': 'no-store' })
   }
 })
 

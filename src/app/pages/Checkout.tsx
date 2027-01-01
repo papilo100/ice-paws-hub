@@ -140,7 +140,7 @@ export function Checkout() {
 
   if (!placed.current && cart.items.length === 0) return <Navigate to="/shop" replace />
 
-  const shipping = orderShipping(cart.subtotal, fulfilment, method, zone)
+  const shipping = orderShipping(fulfilment, method, zone)
   const total = cart.subtotal + shipping
   const sellerCount = new Set(cart.items.map((i) => i.product.seller)).size
   const point = pickupPoints.find((p) => p.key === pickup) ?? pickupPoints[0]
@@ -240,7 +240,7 @@ export function Checkout() {
                 onClick={() => setFulfilment('delivery')}
                 title="Deliver to my address"
                 note="Courier to your door in 1 to 5 days."
-                price={shippingCost(cart.subtotal, method, zone) === 0 ? 'Free' : money(shippingCost(cart.subtotal, method, zone))}
+                price={money(shippingCost(method, zone))}
               />
               <Choice active={fulfilment === 'pickup'} onClick={() => setFulfilment('pickup')} title="I'll collect it" note="Pick it up from our shop." price="Free" />
             </div>
@@ -320,7 +320,7 @@ export function Checkout() {
               <h2 className="mt-6 text-[16px] font-medium">Delivery speed</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {deliveryMethods.map((option) => {
-                  const cost = shippingCost(cart.subtotal, option.key, zone)
+                  const cost = shippingCost(option.key, zone)
                   return <Choice key={option.key} active={method === option.key} onClick={() => setMethod(option.key)} title={option.label} note={option.blurb} price={cost === 0 ? 'Free' : money(cost)} />
                 })}
               </div>
@@ -689,19 +689,6 @@ export function OrderConfirmed() {
                 ))}
               </ol>
             </div>
-
-            {order?.rider && (
-              <div className="mt-8 rounded-card border border-line bg-surface p-6">
-                <h2 className="text-[16px] font-medium">Courier details</h2>
-                <p className="mt-2 text-[14.5px] font-medium">{order.rider.name}</p>
-                {order.rider.phone && <p className="mt-1 text-[13.5px] text-muted">{order.rider.phone}</p>}
-                {order.rider.trackingUrl && (
-                  <a href={order.rider.trackingUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-[13.5px] text-accent underline-offset-4 hover:underline">
-                    Courier tracking link
-                  </a>
-                )}
-              </div>
-            )}
 
             <div className="mt-8 rounded-card border border-line bg-surface p-6">
               <div className="flex items-start justify-between gap-4 border-b border-line pb-4">

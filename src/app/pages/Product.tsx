@@ -5,7 +5,6 @@ import { Link, Navigate, useParams } from 'react-router'
 
 import { categories, departments, isCannedFood, lineTotal, MAX_PIECES, pieceNoun, piecePrice, piecesPerPack, sellerBySlug } from '../../data/products'
 import { useCatalogue } from '../lib/catalogue'
-import { FREE_SHIPPING_AT } from '../../data/shipping'
 import { ProductCard } from '../components/ProductCard'
 import { Button, Container, Stepper } from '../components/ui'
 import { money, useCart } from '../lib/cart'
@@ -52,7 +51,7 @@ export function Product() {
       title: 'Shipping and returns',
       body: [
         'Packed and checked within 1 to 2 days of your order.',
-        `Standard delivery takes 3 to 5 business days and is free on orders of ${money(FREE_SHIPPING_AT)} or more. Express takes 1 to 2 days.`,
+        `Standard delivery takes 3 to 5 business days. Express takes 1 to 2 days and adds a surcharge.`,
         'Returns accepted within 3 days, and the product must be intact.',
       ],
     },
@@ -195,7 +194,7 @@ export function Product() {
               </Button>
             </div>
           )}
-          <p className="mt-3 text-[13px] text-faint">Free standard shipping on orders of {money(FREE_SHIPPING_AT)} or more. 30 day returns.</p>
+          <p className="mt-3 text-[13px] text-faint">3 day returns. Product must be intact.</p>
 
           <ul className="mt-10 divide-y divide-line border-y border-line">
             {sections.map((s, i) => {

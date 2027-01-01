@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { isCannedFood, lineTotal, maxQuantity, pieceNoun, piecePrice } from '../../data/products'
-import { FREE_SHIPPING_AT, orderShipping } from '../../data/shipping'
+import { orderShipping } from '../../data/shipping'
 import { money, useCart } from '../lib/cart'
 import { whatsappOrderUrl } from '../lib/whatsapp'
 import { Button } from './ui'
@@ -24,9 +24,7 @@ export function CartDrawer() {
     }
   }, [cart])
 
-  const remaining = Math.max(0, FREE_SHIPPING_AT - cart.subtotal)
-  const progress = Math.min(1, cart.subtotal / FREE_SHIPPING_AT)
-  const shipping = orderShipping(cart.subtotal, 'delivery', 'standard')
+  const shipping = orderShipping('delivery', 'standard')
   const whatsappUrl = whatsappOrderUrl(cart.items, cart.subtotal)
 
   return (
@@ -76,12 +74,6 @@ export function CartDrawer() {
               </div>
             ) : (
               <>
-                <div className="px-4 pt-5 sm:px-6">
-                  <p className="text-[13px] text-muted">{remaining > 0 ? `${money(remaining)} away from free shipping` : 'Free shipping unlocked'}</p>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-[3px] bg-surface-2">
-                    <motion.div className="h-full rounded-[3px] bg-fg" initial={false} animate={{ width: `${progress * 100}%` }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} />
-                  </div>
-                </div>
 
                 <ul className="flex-1 divide-y divide-line overflow-y-auto px-4 py-2 sm:px-6">
                   <AnimatePresence initial={false}>
@@ -145,7 +137,7 @@ export function CartDrawer() {
                   </div>
                   <div className="mt-1.5 flex items-center justify-between text-[15px]">
                     <span className="text-muted">Standard shipping</span>
-                    <span className="tabular-nums">{shipping === 0 ? 'Free' : money(shipping)}</span>
+                    <span className="tabular-nums">{money(shipping)}</span>
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[16px] font-medium">
                     <span>Total</span>

@@ -33,7 +33,6 @@ export interface OrderSummary {
   destination: Destination
   carrier: string
   tracking: string
-  rider?: { name: string; phone: string; trackingUrl: string }
   eta: string
   placedAt: string
 }

@@ -1,5 +1,5 @@
 import { careDetails, careServices } from '../data/services'
-import { FREE_SHIPPING_AT, deliveryMethods, paymentMethods, pickupPoints, states, storeLocation } from '../data/shipping'
+import { deliveryMethods, deliveryZones, paymentMethods, pickupPoints, states, storeLocation } from '../data/shipping'
 import { sellers } from '../data/products'
 import { liveCatalogue, productLines, searchProducts } from './paw-bot'
 import type { CatalogueData } from './catalogue'
@@ -80,8 +80,8 @@ export function buildShopContext(data: CatalogueData | null, query: string) {
     `Shop: Ice Paw's Hub, ${storeLocation.address}, ${storeLocation.city}, ${storeLocation.state}, ${storeLocation.country}.`,
     `Catalogue: ${allProducts.length} products from ${sellers.length} sellers (${shopCount} independent shops and ${brandCount} brand stores).`,
     `Departments: Food & feed, Treats, Toiletries, Toys, Accessories, Health & care, Habitats. Species: Dogs, Cats, Small pets, Birds, Aquatics.`,
-    `Delivery: ${deliveryMethods.map((method) => `${method.label} is ${method.blurb} and costs ${naira(method.price)}`).join('; ')}.`,
-    `Free shipping: standard delivery is free when the goods subtotal is ${naira(FREE_SHIPPING_AT)} or more.`,
+    `Delivery zones: ${deliveryZones.map((zone) => `${zone.label} ${naira(zone.fee)}`).join('; ')}. Express adds a surcharge.`,
+    `Delivery speeds: ${deliveryMethods.map((method) => `${method.label} is ${method.blurb}`).join('; ')}.`,
     `Delivery area: ${states.join(', ')}.`,
     `Pickup: free. ${pickupPoints.map((point) => `${point.name}, ${point.address}, open ${point.hours}`).join('; ')}.`,
     `Payments: ${paymentMethods.map((method) => `${method.label} — ${method.blurb}`).join('; ')}.`,
