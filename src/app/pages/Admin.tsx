@@ -359,7 +359,7 @@ export function Admin() {
                               }
                             }}
                           >
-                            {order.rider ? 'Edit rider' : 'Assign rider'}
+                            {order.rider ? 'Edit courier' : 'Add courier'}
                           </button>
                         </td>
                         <td className="px-5 py-3 text-right tabular-nums">{money(order.total)}</td>

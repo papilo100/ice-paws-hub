@@ -692,12 +692,12 @@ export function OrderConfirmed() {
 
             {order?.rider && (
               <div className="mt-8 rounded-card border border-line bg-surface p-6">
-                <h2 className="text-[16px] font-medium">Rider tracking</h2>
+                <h2 className="text-[16px] font-medium">Courier details</h2>
                 <p className="mt-2 text-[14.5px] font-medium">{order.rider.name}</p>
                 {order.rider.phone && <p className="mt-1 text-[13.5px] text-muted">{order.rider.phone}</p>}
                 {order.rider.trackingUrl && (
                   <a href={order.rider.trackingUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-[13.5px] text-accent underline-offset-4 hover:underline">
-                    Track your rider
+                    Courier tracking link
                   </a>
                 )}
               </div>
