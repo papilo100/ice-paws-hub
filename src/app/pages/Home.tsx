@@ -52,11 +52,11 @@ export function Home() {
                 ))}
               </h1>
               <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.45, ease }} className="mt-6 max-w-md text-[17px] leading-relaxed text-muted">
-                Food, litter, shampoo, toys and the big brands you already trust. One parcel, delivered to your door.
+                Everything your pet could dream of — trusted brands, one parcel, delivered to your door in Lagos.
               </motion.p>
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.55, ease }} className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink to="/shop" size="lg" className="w-full sm:w-auto">
-                  Shop the store
+                  Explore the hub
                   <ArrowRight />
                 </ButtonLink>
                 <ButtonLink to="/shop?department=food" size="lg" variant="secondary" className="w-full sm:w-auto">
