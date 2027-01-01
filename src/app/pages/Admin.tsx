@@ -290,6 +290,7 @@ export function Admin() {
                       <th className="px-2 py-3 font-medium">Method</th>
                       <th className="px-2 py-3 font-medium">Paid</th>
                       <th className="px-2 py-3 font-medium">Status</th>
+                      <th className="px-2 py-3 font-medium">Rider</th>
                       <th className="px-5 py-3 text-right font-medium">Total</th>
                     </tr>
                   </thead>
@@ -333,6 +334,33 @@ export function Admin() {
                             <option value="delivered">delivered</option>
                             <option value="cancelled">cancelled</option>
                           </select>
+                        </td>
+                        <td className="px-2 py-3">
+                          <button
+                            type="button"
+                            className="text-[12px] text-muted underline-offset-4 hover:text-fg hover:underline"
+                            onClick={async () => {
+                              const name = window.prompt('Rider name', order.rider?.name ?? '')
+                              if (name === null) return
+                              const phone = window.prompt('Rider phone', order.rider?.phone ?? '') ?? ''
+                              const trackingUrl = window.prompt('Tracking URL', order.rider?.trackingUrl ?? '') ?? ''
+                              try {
+                                const response = await fetch(`/api/orders/${encodeURIComponent(order.reference)}/rider`, {
+                                  method: 'POST',
+                                  headers: { 'content-type': 'application/json' },
+                                  body: JSON.stringify({ name, phone, trackingUrl }),
+                                })
+                                if (response.ok) {
+                                  const body = (await response.json()) as { order?: OrderSummary }
+                                  if (body?.order) setOrders((prev) => prev.map((o) => (o.reference === order.reference ? (body.order as OrderSummary) : o)))
+                                }
+                              } catch {
+                                // Best effort.
+                              }
+                            }}
+                          >
+                            {order.rider ? 'Edit rider' : 'Assign rider'}
+                          </button>
                         </td>
                         <td className="px-5 py-3 text-right tabular-nums">{money(order.total)}</td>
                       </tr>

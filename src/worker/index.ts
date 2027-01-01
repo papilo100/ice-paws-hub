@@ -4,7 +4,7 @@ import { secureHeaders } from 'hono/secure-headers'
 
 import { bySlug, maxQuantity, piecePrice, type Product } from '../data/products'
 import { careServices, petTypes } from '../data/services'
-import { states, deliveryMethods, orderShipping, paymentMethods, pickupPoints } from '../data/shipping'
+import { states, deliveryMethods, deliveryZones, orderShipping, paymentMethods, pickupPoints } from '../data/shipping'
 import { homeForRole, type Role } from '../data/staff'
 import { endSession, login, readSession, sameOrigin, type StaffEnv } from './auth'
 import { buildProduct, d1Repo, mergeStockLines, type CatalogueData, type CatalogueRepo, type StockLine } from './catalogue'
@@ -202,6 +202,12 @@ app.post('/api/orders', async (c) => {
   const method = fulfilment === 'pickup' ? deliveryMethods[0] : deliveryMethods.find((option) => option.key === order.method)
   if (!method) return c.json({ error: 'Choose a delivery speed.' }, 400)
 
+  const zoneKey = fulfilment === 'delivery' && typeof order.deliveryZone === 'string' && deliveryZones.some((z) => z.key === order.deliveryZone)
+    ? (order.deliveryZone as string)
+    : fulfilment === 'delivery'
+      ? 'gbada'
+      : undefined
+
   // Lower the stock for the whole order in one call before it is saved or paid
   // for. If any line is short, no line changes and the order is refused.
   const stockRepo = catalogueRepo(c.env)
@@ -223,7 +229,7 @@ app.post('/api/orders', async (c) => {
   }
 
   const goods = Math.round(subtotal * 100) / 100
-  const shipping = orderShipping(goods, fulfilment, method.key)
+  const shipping = orderShipping(goods, fulfilment, method.key, zoneKey)
   const total = Math.round((goods + shipping) * 100) / 100
   const now = new Date()
   const stamp = now.getTime()
@@ -241,6 +247,7 @@ app.post('/api/orders', async (c) => {
     fulfilment,
     pickup,
     method: method.key,
+    deliveryZone: zoneKey,
     payment,
     destination: {
       name: String(destination.name ?? '').trim(),
@@ -266,6 +273,7 @@ app.post('/api/orders', async (c) => {
     payment,
     pickup: pickup ? { name: pickup.name, address: pickup.address } : null,
     method: method.key,
+    deliveryZone: zoneKey,
     subtotal: goods,
     shipping,
     total,
@@ -867,6 +875,33 @@ app.post('/api/orders/:reference/status', async (c) => {
     return c.json({ order: updated }, 200, { 'cache-control': 'no-store' })
   } catch {
     return c.json({ error: 'The order could not be updated. Try again.' }, 503, { 'cache-control': 'no-store' })
+  }
+})
+
+// Staff-only: assign a rider and tracking link to an order.
+app.post('/api/orders/:reference/rider', async (c) => {
+  if (!sameOrigin(c)) return c.json({ error: 'Blocked.' }, 403, { 'cache-control': 'no-store' })
+  const user = await readSession(c)
+  if (!user) return c.json({ error: 'Sign in first.' }, 401, { 'cache-control': 'no-store' })
+  const reference = c.req.param('reference').trim()
+  let body: { name?: unknown; phone?: unknown; trackingUrl?: unknown } | null = null
+  try {
+    body = await c.req.json()
+  } catch {
+    body = null
+  }
+  const name = typeof body?.name === 'string' ? body.name.trim() : ''
+  const phone = typeof body?.phone === 'string' ? body.phone.trim() : ''
+  const trackingUrl = typeof body?.trackingUrl === 'string' ? body.trackingUrl.trim() : ''
+  if (!name) return c.json({ error: 'Add the rider name.' }, 400, { 'cache-control': 'no-store' })
+  const orders = ordersRepo(c.env)
+  if (!orders) return c.json({ error: 'Orders are not available right now.' }, 503, { 'cache-control': 'no-store' })
+  try {
+    const updated = await orders.updateRider(reference, { name, phone, trackingUrl })
+    if (!updated) return c.json({ error: 'We could not find that order.' }, 404, { 'cache-control': 'no-store' })
+    return c.json({ order: updated }, 200, { 'cache-control': 'no-store' })
+  } catch {
+    return c.json({ error: 'The rider could not be saved. Try again.' }, 503, { 'cache-control': 'no-store' })
   }
 })
 

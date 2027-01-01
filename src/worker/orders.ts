@@ -16,6 +16,7 @@ export interface OrdersRepo {
   get(reference: string): Promise<OrderSummary | null>
   list(limit: number): Promise<OrderSummary[]>
   updateStatus(reference: string, status: OrderStatus): Promise<OrderSummary | null>
+  updateRider(reference: string, rider: { name: string; phone: string; trackingUrl: string }): Promise<OrderSummary | null>
 }
 
 const schema = [
@@ -92,6 +93,20 @@ export function d1Orders(db: D1Database): OrdersRepo {
       await db.prepare('UPDATE orders SET data = ? WHERE reference = ?').bind(JSON.stringify(order), reference).run()
       return order
     },
+    async updateRider(reference, rider) {
+      await ensureSchema(db)
+      const row = await db.prepare('SELECT data FROM orders WHERE reference = ?').bind(reference).first<{ data: string }>()
+      if (!row?.data) return null
+      let order: OrderSummary
+      try {
+        order = JSON.parse(row.data) as OrderSummary
+      } catch {
+        return null
+      }
+      order.rider = rider
+      await db.prepare('UPDATE orders SET data = ? WHERE reference = ?').bind(JSON.stringify(order), reference).run()
+      return order
+    },
   }
 }
 
@@ -118,6 +133,13 @@ export function createMemoryOrders(): OrdersRepo {
       if (!record) return null
       record.status = status
       record.statusUpdatedAt = new Date().toISOString()
+      records.set(reference, { ...record })
+      return { ...record, items: record.items.map((item) => ({ ...item, product: { ...item.product } })) }
+    },
+    async updateRider(reference, rider) {
+      const record = records.get(reference)
+      if (!record) return null
+      record.rider = { ...rider }
       records.set(reference, { ...record })
       return { ...record, items: record.items.map((item) => ({ ...item, product: { ...item.product } })) }
     },

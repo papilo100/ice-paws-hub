@@ -7,6 +7,7 @@ import type { Destination, OrderSummary } from '../../data/orders'
 import {
   bankDetails,
   deliveryMethods,
+  deliveryZones,
   FREE_SHIPPING_AT,
   orderShipping,
   paymentMethods,
@@ -93,6 +94,7 @@ export function Checkout() {
     phone: '',
   })
   const [method, setMethod] = useState<DeliveryMethod>('standard')
+  const [zone, setZone] = useState(deliveryZones[0].key)
   const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle')
   const [error, setError] = useState('')
   // Once the order is placed the bag is emptied on purpose: do not bounce to the shop then.
@@ -139,7 +141,7 @@ export function Checkout() {
 
   if (!placed.current && cart.items.length === 0) return <Navigate to="/shop" replace />
 
-  const shipping = orderShipping(cart.subtotal, fulfilment, method)
+  const shipping = orderShipping(cart.subtotal, fulfilment, method, zone)
   const total = cart.subtotal + shipping
   const sellerCount = new Set(cart.items.map((i) => i.product.seller)).size
   const point = pickupPoints.find((p) => p.key === pickup) ?? pickupPoints[0]
@@ -158,6 +160,7 @@ export function Checkout() {
           email,
           items: cart.items.map((i) => ({ id: i.slug, option: i.option, quantity: i.quantity, product: { name: i.product.name, price: piecePrice(i.product) } })),
           fulfilment,
+          deliveryZone: fulfilment === 'delivery' ? zone : undefined,
           shipping: destination,
           pickup,
           method,
@@ -238,7 +241,7 @@ export function Checkout() {
                 onClick={() => setFulfilment('delivery')}
                 title="Deliver to my address"
                 note="Courier to your door in 1 to 5 days."
-                price={shippingCost(cart.subtotal, method) === 0 ? 'Free' : money(shippingCost(cart.subtotal, method))}
+                price={shippingCost(cart.subtotal, method, zone) === 0 ? 'Free' : money(shippingCost(cart.subtotal, method, zone))}
               />
               <Choice active={fulfilment === 'pickup'} onClick={() => setFulfilment('pickup')} title="I'll collect it" note="Pick it up from our shop." price="Free" />
             </div>
@@ -303,15 +306,27 @@ export function Checkout() {
 
           {fulfilment === 'delivery' && (
             <section>
-              <h2 className="text-[16px] font-medium">Delivery speed</h2>
+              <h2 className="text-[16px] font-medium">Delivery zone</h2>
+              <div className="mt-4">
+                <Field label="Where in Lagos?">
+                  <select required className={inputClass} value={zone} onChange={(e) => setZone(e.target.value)}>
+                    {deliveryZones.map((z) => (
+                      <option key={z.key} value={z.key}>
+                        {z.label} — {z.home ? 'Free over ' + money(FREE_SHIPPING_AT) + ', else ' + money(z.fee) : money(z.fee)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <h2 className="mt-6 text-[16px] font-medium">Delivery speed</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {deliveryMethods.map((option) => {
-                  const cost = shippingCost(cart.subtotal, option.key)
+                  const cost = shippingCost(cart.subtotal, option.key, zone)
                   return <Choice key={option.key} active={method === option.key} onClick={() => setMethod(option.key)} title={option.label} note={option.blurb} price={cost === 0 ? 'Free' : money(cost)} />
                 })}
               </div>
               <p className="mt-3 text-[13px] text-faint">
-                Standard shipping is free on orders of {money(FREE_SHIPPING_AT)} or more. We deliver to {states.length} states.
+Standard shipping is free in Gbada on orders of {money(FREE_SHIPPING_AT)} or more. Express adds a surcharge.
               </p>
             </section>
           )}
@@ -675,6 +690,19 @@ export function OrderConfirmed() {
                 ))}
               </ol>
             </div>
+
+            {order?.rider && (
+              <div className="mt-8 rounded-card border border-line bg-surface p-6">
+                <h2 className="text-[16px] font-medium">Rider tracking</h2>
+                <p className="mt-2 text-[14.5px] font-medium">{order.rider.name}</p>
+                {order.rider.phone && <p className="mt-1 text-[13.5px] text-muted">{order.rider.phone}</p>}
+                {order.rider.trackingUrl && (
+                  <a href={order.rider.trackingUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-[13.5px] text-accent underline-offset-4 hover:underline">
+                    Track your rider
+                  </a>
+                )}
+              </div>
+            )}
 
             <div className="mt-8 rounded-card border border-line bg-surface p-6">
               <div className="flex items-start justify-between gap-4 border-b border-line pb-4">

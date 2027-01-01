@@ -28,10 +28,12 @@ export interface OrderSummary {
   fulfilment: Fulfilment
   pickup?: PickupPoint
   method: DeliveryMethod
+  deliveryZone?: string
   payment: PaymentMethod
   destination: Destination
   carrier: string
   tracking: string
+  rider?: { name: string; phone: string; trackingUrl: string }
   eta: string
   placedAt: string
 }

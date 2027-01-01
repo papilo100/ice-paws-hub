@@ -3,6 +3,24 @@
 
 export const FREE_SHIPPING_AT = 75000
 
+// Delivery zones within Lagos. The fee is the standard delivery charge for that
+// zone. Express adds a surcharge on top. Free shipping applies to standard
+// deliveries in the home zone (Gbada) only.
+export type DeliveryZone = { key: string; label: string; fee: number; home?: boolean }
+
+export const deliveryZones: DeliveryZone[] = [
+  { key: 'gbada', label: 'Gbada (store area)', fee: 6950, home: true },
+  { key: 'ikeja', label: 'Ikeja', fee: 3500 },
+  { key: 'yaba', label: 'Yaba / Surulere', fee: 4000 },
+  { key: 'lekki', label: 'Lekki / Victoria Island', fee: 6000 },
+  { key: 'mainland', label: 'Other Lagos mainland', fee: 4500 },
+  { key: 'island', label: 'Other Lagos island', fee: 7000 },
+]
+
+export const deliveryZoneByKey = (key: string) => deliveryZones.find((z) => z.key === key) ?? deliveryZones[0]
+
+export const EXPRESS_SURCHARGE = 8000
+
 // The shop's home location. Change these values to move the store; the footer,
 // services page and checkout all read them.
 export const storeLocation = {
@@ -19,16 +37,20 @@ export const deliveryMethods: { key: DeliveryMethod; label: string; blurb: strin
   { key: 'express', label: 'Express', blurb: '1 to 2 business days', price: 14950, days: 2 },
 ]
 
-export const shippingCost = (subtotal: number, method: DeliveryMethod) => {
-  const option = deliveryMethods.find((m) => m.key === method) ?? deliveryMethods[0]
-  return method === 'standard' && subtotal >= FREE_SHIPPING_AT ? 0 : option.price
+export const shippingCost = (subtotal: number, method: DeliveryMethod, zoneKey?: string) => {
+  const zone = deliveryZoneByKey(zoneKey ?? 'gbada')
+  if (method === 'standard') {
+    if (zone.home && subtotal >= FREE_SHIPPING_AT) return 0
+    return zone.fee
+  }
+  return zone.fee + EXPRESS_SURCHARGE
 }
 
 export type Fulfilment = 'delivery' | 'pickup'
 
 // Collecting is free: nothing is packed into a courier parcel.
-export const orderShipping = (subtotal: number, fulfilment: Fulfilment, method: DeliveryMethod) =>
-  fulfilment === 'pickup' ? 0 : shippingCost(subtotal, method)
+export const orderShipping = (subtotal: number, fulfilment: Fulfilment, method: DeliveryMethod, zoneKey?: string) =>
+  fulfilment === 'pickup' ? 0 : shippingCost(subtotal, method, zoneKey)
 
 export interface PickupPoint {
   key: string
