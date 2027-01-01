@@ -589,7 +589,7 @@ export function Pos() {
             </div>
 
             <p className="mt-4 text-center text-[12px] leading-relaxed text-faint">
-              Thank you. Keep this receipt for returns within 30 days. Demo sale: no money moved.
+              Thank you. Keep this receipt for returns within 3 days. Product must be intact. Demo sale: no money moved.
             </p>
 
             <div className="mt-5 flex gap-2 print:hidden">

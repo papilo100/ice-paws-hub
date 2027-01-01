@@ -54,7 +54,7 @@ export function About() {
               Standard delivery is 3 to 5 business days and free on orders of {money(FREE_SHIPPING_AT)} or more. Express is 1 to 2 days for {money(14950)}.
             </li>
             <li>We deliver to {states.length} states in {storeLocation.country}. Duties are not charged at checkout in this demo.</li>
-            <li>Returns are accepted within 30 days, unopened food and litter aside.</li>
+            <li>Returns are accepted within 3 days, and the product must be intact.</li>
             <li>Each order gets a reference and a tracking number, shown on the confirmation page.</li>
           </ul>
         </div>

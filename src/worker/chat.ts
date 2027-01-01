@@ -86,7 +86,7 @@ export function buildShopContext(data: CatalogueData | null, query: string) {
     `Pickup: free. ${pickupPoints.map((point) => `${point.name}, ${point.address}, open ${point.hours}`).join('; ')}.`,
     `Payments: ${paymentMethods.map((method) => `${method.label} — ${method.blurb}`).join('; ')}.`,
     'Bank transfer: the checkout shows the account details for the order.',
-    'Returns: accepted within 30 days, except unopened food and litter.',
+    'Returns: accepted within 3 days, and the product must be intact.',
     'Order invoice: reopen it on the order page with the order reference and the email used for the order.',
     `Boarding and grooming: ${careServices.map((service) => `${service.name} ${naira(service.price)} ${service.unit}`).join('; ')}.`,
     `Care address and hours: ${careDetails.address}. ${careDetails.hours}. ${careDetails.vaccination}. ${careDetails.reply}`,

@@ -53,7 +53,7 @@ export function Product() {
       body: [
         'Packed and checked within 1 to 2 days of your order.',
         `Standard delivery takes 3 to 5 business days and is free on orders of ${money(FREE_SHIPPING_AT)} or more. Express takes 1 to 2 days.`,
-        'Returns accepted within 30 days, unopened food and litter aside.',
+        'Returns accepted within 3 days, and the product must be intact.',
       ],
     },
   ]
