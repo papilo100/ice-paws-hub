@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { secureHeaders } from 'hono/secure-headers'
 
-import { bySlug, maxQuantity, piecePrice, type Product } from '../data/products'
+import { bySlug, maxQuantity, piecePrice, products, type Product } from '../data/products'
 import { careServices, petTypes } from '../data/services'
 import { states, deliveryMethods, deliveryZones, orderShipping, paymentMethods, pickupPoints } from '../data/shipping'
 import { homeForRole, type Role } from '../data/staff'
@@ -794,6 +794,34 @@ app.post('/api/catalogue/remove', async (c) => {
     if (!isCustom && !isBase) return c.json({ error: 'Product not found.' }, 404)
     await repo.removeProduct(slug, isCustom)
     return c.json({ ok: true }, 200, { 'cache-control': 'no-store' })
+  } catch {
+    return c.json({ error: 'The shop catalogue is not available right now.' }, 503)
+  }
+})
+
+// Seed starting stock for every base product on the shelf. Admin only. Only
+// products with no stock row are seeded, so it is safe to run more than once.
+app.post('/api/catalogue/seed-stock', async (c) => {
+  if (!sameOrigin(c)) return c.json({ error: 'Blocked.' }, 403)
+  const user = await readSession(c)
+  if (!user) return c.json({ error: 'Sign in first.' }, 401)
+  if (user.role !== 'admin') return c.json({ error: 'Only an admin can seed stock.' }, 403)
+  const repo = catalogueRepo(c.env)
+  if (!repo) return c.json({ error: 'The shop catalogue is not available right now.' }, 503)
+  const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>))
+  const units = body && typeof body.units === 'number' ? body.units : 25
+  if (!Number.isFinite(units) || units <= 0 || units > 1_000_000) return c.json({ error: 'Check the stock amount.' }, 400)
+  try {
+    const data = await repo.read()
+    const hidden = new Set(data.hidden)
+    const existing = new Set(Object.keys(data.stock))
+    const base = products.filter((p) => !hidden.has(p.slug) && !existing.has(p.slug))
+    let seeded = 0
+    for (const p of base) {
+      await repo.addStock(p.slug, Math.floor(units))
+      seeded++
+    }
+    return c.json({ seeded, total: base.length }, 200, { 'cache-control': 'no-store' })
   } catch {
     return c.json({ error: 'The shop catalogue is not available right now.' }, 503)
   }
