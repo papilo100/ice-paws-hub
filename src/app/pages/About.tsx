@@ -25,7 +25,7 @@ export function About() {
             Ice Paw’s Hub is a single pet store in Gbada, Lagos. We stock trusted brands and pack every order into one parcel for your door.
           </p>
           <p>
-            We check every item before it goes out, and pack everything into one delivery. That is why free shipping starts at a single threshold.
+            We check every item before it goes out, and pack everything into one delivery.
           </p>
           <p>
             Orders are packed by two people in our own unit, with a note in every box if you ask for one. If something is wrong, write to us and a person — not a form — will answer.

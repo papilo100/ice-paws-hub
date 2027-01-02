@@ -821,7 +821,7 @@ app.post('/api/catalogue/seed-stock', async (c) => {
       await repo.addStock(p.slug, Math.floor(units))
       seeded++
     }
-    return c.json({ seeded, total: base.length }, 200, { 'cache-control': 'no-store' })
+    return c.json({ seeded }, 200, { 'cache-control': 'no-store' })
   } catch {
     return c.json({ error: 'The shop catalogue is not available right now.' }, 503)
   }
